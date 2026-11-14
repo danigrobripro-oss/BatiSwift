@@ -35,3 +35,9 @@ services:
         sync: false                  # DeepL (optionnel pour Pro)
       - key: FRONTEND_URL
         sync: false                  # https://batiswift.onrender.com
+      - key: ADMIN_SECRET
+        sync: false                  # Secret d'administration pour /api/admin/*
+      - key: LEAD_PAYMENTS_ENABLED
+        value: "false"               # Sécurité : désactivé par défaut (passer à true pour tester)
+      - key: IS_TEST_MODE
+        value: "false"               # Mode test désactivé en production

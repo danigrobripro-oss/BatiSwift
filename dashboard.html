@@ -585,15 +585,30 @@ document.addEventListener('DOMContentLoaded', async function() {
     if (badgeVille) badgeVille.style.display = '';
   }
 
-  /* KPI — leads disponibles */
+  /* ── KPIs du tableau de bord (via /api/artisan/dashboard-stats) ── */
   try {
-    var leadsData = await API.leadsAvailable();
-    var count = leadsData.leads ? leadsData.leads.length : (leadsData.count || 0);
-    var kpiEl = document.getElementById('kpi-leads-dispo');
-    if (kpiEl) kpiEl.textContent = count;
+    var dStats = await API.dashboardStats();
+    if (dStats && dStats.success) {
+      var kpiDispo = document.getElementById('kpi-leads-dispo');
+      if (kpiDispo && dStats.leads_disponibles !== undefined) kpiDispo.textContent = dStats.leads_disponibles;
+      var kpiAch = document.getElementById('kpi-leads-achetes');
+      if (kpiAch && dStats.leads_achetes !== undefined) kpiAch.textContent = dStats.leads_achetes;
+      var kpiAvis = document.getElementById('kpi-avis');
+      if (kpiAvis && dStats.avis_total !== undefined) kpiAvis.textContent = dStats.avis_total;
+      var kpiBal = document.getElementById('kpi-balance');
+      if (kpiBal && dStats.balance_eur !== undefined) kpiBal.textContent = dStats.balance_eur + ' €';
+    }
   } catch(e) {
-    var kpiEl = document.getElementById('kpi-leads-dispo');
-    if (kpiEl) kpiEl.textContent = '—';
+    /* Fallback en cas d'erreur de chargement */
+    try {
+      var leadsData = await API.leadsAvailable();
+      var count = leadsData.leads ? leadsData.leads.length : (leadsData.count || 0);
+      var kpiEl = document.getElementById('kpi-leads-dispo');
+      if (kpiEl) kpiEl.textContent = count;
+    } catch(err) {
+      var kpiEl = document.getElementById('kpi-leads-dispo');
+      if (kpiEl) kpiEl.textContent = '—';
+    }
   }
 
   /* Charger les leads artisan (défini dans artisan.js) */
