@@ -173,6 +173,9 @@ function leadCard(lead, withContact) {
   const ville  = esc(lead.client_ville || '—');
   const desc   = esc(lead.description || 'Aucune description.');
   const date   = esc(fmtDate(lead.date_creation));
+  const demandeCiblee = lead.demande_type === 'directe'
+    ? '<span class="badge badge-neutral">Demande adressée à vous</span>'
+    : '';
 
   if (withContact) {
     // Après achat : afficher toutes les infos
@@ -193,6 +196,7 @@ function leadCard(lead, withContact) {
             <div class="lead-card-meta">
               <span class="badge ${urg.class}">${urg.label}</span>
               <span class="badge badge-neutral"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-location-pin"/></svg> ${ville}</span>
+              ${demandeCiblee}
               <span class="badge badge-success"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-check"/></svg> Acheté</span>
             </div>
           </div>
@@ -231,6 +235,7 @@ function leadCard(lead, withContact) {
             <div class="lead-card-meta">
               <span class="badge ${urg.class}">${urg.label}</span>
               <span class="badge badge-neutral"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-location-pin"/></svg> ${ville}</span>
+              ${demandeCiblee}
             </div>
           </div>
           <span class="lead-date"><small>${date}</small></span>

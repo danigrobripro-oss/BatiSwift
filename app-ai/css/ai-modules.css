@@ -6,7 +6,7 @@
 
 /* ─── EN-TÊTE DU DASHBOARD ────────────────────────────────── */
 .ai-hero {
-  background: linear-gradient(135deg, #FFFFFF 0%, #F8F6F3 100%);
+  background: linear-gradient(135deg, #FFFFFF 0%, #F4F4F7 100%);
   border-radius: 16px;
   padding: 2.25rem;
   border: 1px solid rgba(17, 17, 20, 0.06);
@@ -104,7 +104,7 @@
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: #F8F6F3;
+  background: #F4F4F7;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -128,7 +128,7 @@
 }
 
 .badge-inactive {
-  background: #F8F6F3;
+  background: #F4F4F7;
   color: #5A5A66;
   border: 1px solid rgba(17, 17, 20, 0.06);
 }
@@ -273,7 +273,7 @@
 }
 
 .paywall-price-box {
-  background: #F8F6F3;
+  background: #F4F4F7;
   border: 1px solid rgba(17, 17, 20, 0.06);
   border-radius: 10px;
   padding: 1.25rem;

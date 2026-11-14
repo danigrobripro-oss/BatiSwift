@@ -29,7 +29,7 @@
       padding-bottom: 3rem;
     }
     .page-hero-artisan {
-      background: linear-gradient(135deg, #17131F 0%, #F8F6F3 100%);
+      background: linear-gradient(135deg, #17131F 0%, #F4F4F7 100%);
       border-top: 3px solid var(--color-purple-primary, #7138D5);
       border-bottom: 1px solid rgba(113, 56, 213, 0.15);
     }
@@ -253,7 +253,7 @@
       margin: 0 0 0.25rem;
     }
     .avis-card {
-      background: #F8F6F3;
+      background: #F4F4F7;
       border-radius: 12px;
       padding: 1rem 1.1rem;
       border: 1px solid rgba(113, 56, 213, 0.15);
@@ -477,6 +477,15 @@
         </div>
       </div>
 
+      <div class="leads-block" id="notifications-section">
+        <div class="section-header">
+          <h2>Notifications <span id="notification-unread-count">0</span></h2>
+        </div>
+        <div id="notification-list" style="display:flex;flex-direction:column;gap:0.75rem;">
+          <div class="empty-state"><p>Chargement des notifications…</p></div>
+        </div>
+      </div>
+
       <!-- Avis -->
       <div id="avis-section">
         <div class="avis-section-header">
@@ -589,6 +598,77 @@ document.addEventListener('DOMContentLoaded', async function() {
 
   /* Charger les leads artisan (défini dans artisan.js) */
   if (typeof loadArtisanLeads === 'function') loadArtisanLeads();
+
+  async function loadNotifications() {
+    var list = document.getElementById('notification-list');
+    var unreadCount = document.getElementById('notification-unread-count');
+    if (!list || !unreadCount) return;
+    try {
+      var results = await Promise.all([
+        API.getNotifications(),
+        API.getNotificationCount()
+      ]);
+      var data = results[0];
+      unreadCount.textContent = String(results[1].unread_count || 0);
+      var notifications = Array.isArray(data.notifications) ? data.notifications : [];
+      list.replaceChildren();
+      if (!notifications.length) {
+        var empty = document.createElement('div');
+        empty.className = 'empty-state';
+        var emptyText = document.createElement('p');
+        emptyText.textContent = 'Aucune notification pour le moment.';
+        empty.appendChild(emptyText);
+        list.appendChild(empty);
+        return;
+      }
+
+      notifications.forEach(function(notification) {
+        var card = document.createElement('article');
+        card.className = 'avis-card';
+        var heading = document.createElement('strong');
+        heading.textContent = notification.titre || notification.type || 'Notification';
+        card.appendChild(heading);
+
+        if (notification.message) {
+          var message = document.createElement('p');
+          message.className = 'comment';
+          message.textContent = notification.message;
+          card.appendChild(message);
+        }
+
+        var details = document.createElement('small');
+        details.className = 'date';
+        var createdAt = notification.created_at ? new Date(notification.created_at) : null;
+        var dateText = createdAt && !isNaN(createdAt.getTime())
+          ? createdAt.toLocaleString('fr-FR')
+          : '';
+        details.textContent = [notification.canal, dateText].filter(Boolean).join(' · ');
+        card.appendChild(details);
+
+        if (notification.statut === 'sent') {
+          var readButton = document.createElement('button');
+          readButton.type = 'button';
+          readButton.className = 'btn btn-secondary btn-sm';
+          readButton.textContent = 'Marquer comme lue';
+          readButton.addEventListener('click', async function() {
+            readButton.disabled = true;
+            try {
+              await API.markNotificationRead(notification.id);
+              await loadNotifications();
+            } catch (error) {
+              readButton.disabled = false;
+              readButton.textContent = error.message || 'Impossible de marquer comme lue.';
+            }
+          });
+          card.appendChild(readButton);
+        }
+        list.appendChild(card);
+      });
+    } catch (error) {
+      list.textContent = error.message || 'Erreur lors du chargement des notifications.';
+    }
+  }
+  loadNotifications();
 
   /* Mise à jour KPI achetés & grille après chargement */
   setTimeout(function() {

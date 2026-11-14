@@ -106,6 +106,23 @@ const API = {
     });
   },
   
+  // Notifications (LOT 5)
+  getNotifications: function() {
+    return apiFetch('/api/artisan/notifications');
+  },
+  getNotification: function(notificationId) {
+    return apiFetch('/api/artisan/notifications/' + notificationId);
+  },
+  getNotificationCount: function() {
+    return apiFetch('/api/artisan/notification-count');
+  },
+  markNotificationRead: function(notificationId) {
+    return apiFetch('/api/artisan/notifications/mark-read/' + notificationId, { method: 'POST' });
+  },
+  getLeadNotifications: function(leadId) {
+    return apiFetch('/api/leads/' + leadId + '/notifications');
+  },
+  
   updateSettings: function(body) {
     return apiFetch('/api/artisan/settings', {
       method: 'PUT',
@@ -160,8 +177,11 @@ const API = {
   },
 
     // Paiement
-    createPaymentIntent: function(leadId) {
-      return apiFetch('/api/create-payment-intent', { method: 'POST', body: JSON.stringify({ lead_id: leadId }) });
+    createPaymentIntent: function(leadId, requestKey) {
+      return apiFetch('/api/create-payment-intent', {
+        method: 'POST',
+        body: JSON.stringify({ lead_id: leadId, request_key: requestKey })
+      });
     },
   
     // Stripe Connect

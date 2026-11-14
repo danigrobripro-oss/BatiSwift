@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17131F">
+  <meta name="description" content="Consultez les informations partagées publiquement par un professionnel BâtiSwift.">
+  <title>Profil artisan — BâtiSwift</title>
+  <link rel="icon" href="/assets/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/icons.css">
+  <link rel="stylesheet" href="/css/artisan-public.css">
+  <script src="/icons.js"></script>
+</head>
+<body class="public-layout public-artisan-page">
+  <div id="page-loader" aria-hidden="true"><div class="loader-spinner"></div></div>
+  <div id="header-container"></div>
+
+  <main class="public-artisan-main">
+    <a class="public-artisan-back" href="/carte-client.html">← Retour à la carte des artisans</a>
+    <div id="public-artisan-status" class="public-artisan-status" role="status" aria-live="polite">Chargement du profil public…</div>
+    <article id="public-artisan-card" class="public-artisan-card" hidden>
+      <header class="public-artisan-header">
+        <div class="public-artisan-avatar" aria-hidden="true"><span>BS</span></div>
+        <div>
+          <div class="public-artisan-eyebrow">Profil public</div>
+          <h1 id="public-artisan-name"></h1>
+          <p id="public-artisan-city" class="public-artisan-city"></p>
+        </div>
+      </header>
+
+      <section class="public-artisan-section" aria-labelledby="public-artisan-trades-title">
+        <h2 id="public-artisan-trades-title">Métiers déclarés</h2>
+        <div id="public-artisan-trades" class="public-artisan-trades"></div>
+      </section>
+
+      <p class="public-artisan-disclaimer">Ces informations sont partagées par l’entreprise. La localisation est approximative et limitée à la ville. BâtiSwift ne présente ici aucun badge de certification, avis, note ou disponibilité en temps réel.</p>
+      <button class="public-artisan-contact" id="public-artisan-contact" type="button" aria-expanded="false" aria-controls="public-artisan-request">Envoyer une demande à cet artisan</button>
+
+      <section id="public-artisan-request" class="public-artisan-request" hidden aria-labelledby="public-artisan-request-title">
+        <h2 id="public-artisan-request-title">Votre demande pour <span id="public-artisan-request-target"></span></h2>
+        <p class="public-artisan-request-note">Votre nom et votre téléphone ne seront pas affichés publiquement. Ils resteront masqués à l’artisan jusqu’à la confirmation de l’achat du lead.</p>
+        <form id="public-artisan-request-form">
+          <div id="public-artisan-request-fields">
+            <div class="public-artisan-form-grid">
+              <div class="public-artisan-form-field">
+                <label for="direct-client-name">Votre nom</label>
+                <input id="direct-client-name" name="client_nom" type="text" minlength="2" maxlength="100" autocomplete="name" required>
+              </div>
+              <div class="public-artisan-form-field">
+                <label for="direct-client-phone">Téléphone</label>
+                <input id="direct-client-phone" name="client_telephone" type="tel" minlength="8" maxlength="24" autocomplete="tel" required>
+              </div>
+              <div class="public-artisan-form-field">
+                <label for="direct-client-city">Ville du chantier</label>
+                <input id="direct-client-city" name="client_ville" type="text" minlength="2" maxlength="100" autocomplete="address-level2" required>
+              </div>
+              <div class="public-artisan-form-field">
+                <label for="direct-work-type">Type de travaux</label>
+                <select id="direct-work-type" name="type_travaux" required>
+                  <option value="">Choisir un métier</option>
+                  <option value="plomberie">Plomberie</option>
+                  <option value="electricite">Électricité</option>
+                  <option value="peinture">Peinture</option>
+                  <option value="maconnerie">Maçonnerie</option>
+                  <option value="chauffage">Chauffage</option>
+                  <option value="menuiserie">Menuiserie</option>
+                  <option value="toiture">Toiture</option>
+                  <option value="serrurerie">Serrurerie</option>
+                  <option value="autre">Autre</option>
+                </select>
+              </div>
+              <div class="public-artisan-form-field public-artisan-form-field-wide">
+                <label for="direct-work-description">Description des travaux</label>
+                <textarea id="direct-work-description" name="description" rows="5" minlength="10" maxlength="5000" required></textarea>
+              </div>
+              <div class="public-artisan-form-field">
+                <label for="direct-work-urgency">Niveau d’urgence</label>
+                <select id="direct-work-urgency" name="urgence" required>
+                  <option value="normale">Normale</option>
+                  <option value="immediate">Urgente</option>
+                  <option value="faible">Flexible</option>
+                </select>
+              </div>
+            </div>
+            <label class="public-artisan-consent">
+              <input id="direct-contact-consent" name="consentement_coordonnees" type="checkbox" required>
+              <span>J’autorise BâtiSwift à transmettre mon nom et mon téléphone à cet artisan pour cette demande, uniquement après confirmation de l’achat du lead. Je comprends que ces coordonnées ne sont pas publiées.</span>
+            </label>
+            <div class="public-artisan-request-actions">
+              <button class="public-artisan-contact" id="public-artisan-submit" type="submit">Envoyer ma demande</button>
+              <button class="public-artisan-cancel" id="public-artisan-cancel" type="button">Annuler</button>
+            </div>
+          </div>
+          <p id="public-artisan-request-status" class="public-artisan-request-status" role="status" aria-live="polite" hidden></p>
+        </form>
+      </section>
+    </article>
+  </main>
+
+  <div id="footer-container"></div>
+  <script src="/js/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/session.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/artisan-public.js"></script>
+</body>
+</html>

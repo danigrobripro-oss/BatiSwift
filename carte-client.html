@@ -1,704 +1,127 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Carte des artisans — BâtiSwift</title>
-
-  <!-- // ----- FAVICON // ----- -->
-  <link rel="icon" href="/assets/favicon.ico" type="image/x-icon" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png" />
-  <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png" />
-<link rel="icon" type="image/svg+xml" href="/assets/favicon-v2.svg">
-<link rel="icon" type="image/svg+xml" href="/assets/favicon-v2.svg" />
-<link rel="icon" type="image/svg+xml" href="/assets/favicon-v2.svg">
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
-  <link rel="manifest" href="/assets/site.webmanifest" />
-  <meta name="theme-color" content="#17131F" />
-
-  <!-- // ----- DESIGN SYSTEM // ----- -->
-  <link rel="stylesheet" href="/css/style.css" />
-
-  <!-- // ----- LEAFET CSS // ----- -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <style>
-    /* // ---- PAGE CARTE // ---- */
-    .carte-page {
-      padding: calc(var(--header-h) + 20px) 5vw 60px;
-      background: var(--surface-soft);
-      min-height: 100vh;
-    }
-    .carte-header h1 {
-      font-family: var(--font-display);
-      font-size: 2.2rem;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-    .carte-header p {
-      color: var(--gris);
-      margin-bottom: 1.5rem;
-    }
-
-    /* // ---- STATS BAR // ---- */
-    .stats-bar {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-    }
-    .stat-card {
-      background: var(--blanc);
-      border-radius: var(--radius-lg);
-      padding: 1.2rem 1rem;
-      text-align: center;
-      border: 1.5px solid var(--color-grey-light);
-      transition: all var(--transition);
-    }
-    .stat-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(17, 17, 20, 0.06);
-    }
-    .stat-card .stat-value {
-      font-family: var(--font-display);
-      font-size: 2rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      line-height: 1.2;
-    }
-    .stat-card .stat-label {
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--gris);
-      margin-top: 4px;
-    }
-    .stat-card.highlight .stat-value {
-      color: var(--color-purple-primary);
-    }
-
-    /* // ---- CONTROLS // ---- */
-    .controls-panel {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 1rem;
-      background: var(--blanc);
-      border-radius: var(--radius-lg);
-      padding: 0.8rem 1.5rem;
-      border: 1.5px solid var(--color-grey-light);
-      margin-bottom: 1.5rem;
-    }
-    .radius-control {
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
-      flex: 1;
-      min-width: 200px;
-    }
-    .radius-control label {
-      font-size: 0.85rem;
-      font-weight: 500;
-      color: var(--text-primary);
-      white-space: nowrap;
-    }
-    .radius-control input[type="range"] {
-      flex: 1;
-      height: 4px;
-      accent-color: var(--color-purple-primary);
-      cursor: pointer;
-    }
-    .radius-control .radius-value {
-      font-weight: 700;
-      color: var(--color-purple-primary);
-      min-width: 50px;
-      text-align: right;
-      font-size: 0.9rem;
-    }
-    .btn-reset {
-      background: var(--text-primary);
-      color: var(--blanc);
-      border: none;
-      border-radius: 50px;
-      padding: 0.5rem 1.5rem;
-      font-size: 0.85rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all var(--transition);
-      white-space: nowrap;
-    }
-    .btn-reset:hover {
-      background: var(--color-purple-primary);
-    }
-
-    /* // ---- MAP // ---- */
-    .map-wrapper {
-      background: var(--blanc);
-      border-radius: var(--radius-xl);
-      border: 1.5px solid var(--color-grey-light);
-      overflow: hidden;
-      box-shadow: 0 4px 24px rgba(17, 17, 20, 0.06);
-    }
-    #map {
-      height: 550px;
-      width: 100%;
-    }
-    .map-legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1.2rem;
-      padding: 0.8rem 1.5rem;
-      border-top: 1px solid var(--color-grey-light);
-      font-size: 0.8rem;
-      color: var(--gris);
-    }
-    .map-legend span {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-    .legend-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      display: inline-block;
-      flex-shrink: 0;
-    }
-    .legend-dot.leads { background: var(--color-purple-primary); opacity: 0.75; }
-    .legend-dot.center { background: var(--text-primary); }
-    .legend-dot.zone { border: 2px solid var(--color-purple-primary); background: transparent; }
-
-    /* // ----- POPUP LEAFET // ----- */
-    .leaflet-popup-content-wrapper {
-      border-radius: var(--radius);
-      box-shadow: 0 8px 32px rgba(17, 17, 20, 0.12);
-    }
-    .popup-ville {
-      font-family: var(--font-display);
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: 0 0 4px;
-    }
-    .popup-leads {
-      font-weight: 600;
-      color: var(--color-purple-primary);
-      margin: 0 0 2px;
-    }
-    .popup-travaux {
-      font-size: 0.8rem;
-      color: var(--gris);
-      margin: 0;
-    }
-
-    /* // ----- LOADING / ERROR / EMPTY // ----- */
-    .map-loading, .map-error, .map-empty {
-      text-align: center;
-      padding: 1rem;
-      font-size: 0.9rem;
-      color: var(--gris);
-    }
-    .map-error { color: var(--danger); display: none; }
-    .map-empty { color: var(--gris-light); display: none; }
-
-    /* // ----- RESPONSIVE // ----- */
-    @media (max-width: 992px) {
-      .stats-bar { grid-template-columns: repeat(2, 1fr); }
-      #map { height: 450px; }
-    }
-    @media (max-width: 640px) {
-      .carte-page {
-        padding: calc(var(--header-h) + 12px) 3vw 24px;
-      }
-      .carte-header h1 {
-        font-size: 1.4rem;
-        margin-bottom: 2px;
-      }
-      .carte-header p {
-        font-size: 0.85rem;
-        margin-bottom: 0.75rem;
-        line-height: 1.35;
-      }
-      /* Grille 2x2 compacte évitant l'empilement vertical */
-      .stats-bar {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.5rem;
-        margin-bottom: 0.75rem;
-      }
-      .stat-card {
-        padding: 0.55rem 0.6rem;
-        border-radius: var(--radius);
-      }
-      .stat-card .stat-value {
-        font-size: 1.35rem;
-        line-height: 1.1;
-      }
-      .stat-card .stat-label {
-        font-size: 0.65rem;
-        margin-top: 2px;
-        letter-spacing: 0.3px;
-      }
-      /* Contrôles du rayon compacts sur une seule ligne */
-      .controls-panel {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.6rem;
-        padding: 0.5rem 0.8rem;
-        margin-bottom: 0.75rem;
-        border-radius: var(--radius);
-      }
-      .radius-control {
-        flex: 1;
-        min-width: 0;
-        gap: 0.5rem;
-      }
-      .radius-control label {
-        font-size: 0.8rem;
-        white-space: nowrap;
-      }
-      .radius-control input[type="range"] {
-        flex: 1;
-        min-width: 80px;
-      }
-      .radius-control .radius-value {
-        font-size: 0.82rem;
-        min-width: 44px;
-      }
-      .btn-reset {
-        width: auto;
-        padding: 0.4rem 0.9rem;
-        font-size: 0.78rem;
-        border-radius: 50px;
-        flex-shrink: 0;
-      }
-      /* Carte remontée avec hauteur confortable */
-      #map {
-        height: min(52vh, 420px);
-        min-height: 320px;
-        border-radius: var(--radius);
-      }
-      .map-legend {
-        padding: 0.5rem 0.6rem;
-        font-size: 0.72rem;
-        gap: 8px;
-        justify-content: center;
-      }
-    }
-  </style>
+  <meta name="theme-color" content="#17131F">
+  <title>Découvrir les artisans — BâtiSwift</title>
+  <link rel="icon" href="/assets/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="/icons.css">
+  <link rel="stylesheet" href="/css/carte.css">
   <script src="/icons.js"></script>
 </head>
-<body class="client-layout theme-internal">
-  <!-- Sprite SVG BâtiSwift (52 icônes officielles) -->
-  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;display:none" aria-hidden="true" focusable="false">
-    <symbol id="ic-accueil" viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10V20h13V10"/><path d="M10 20v-5h4v5"/></symbol>
-    <symbol id="ic-achats" viewBox="0 0 24 24"><path d="M5.5 8h13l1 11.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></symbol>
-    <symbol id="ic-aide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.8h.01"/></symbol>
-    <symbol id="ic-briefcase" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 13h17M10.5 13v1.5h3V13"/></symbol>
-    <symbol id="ic-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
-    <symbol id="ic-camera" viewBox="0 0 24 24"><path d="M4.5 8h2.5l1.5-2.5h7L17 8h2.5a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
-    <symbol id="ic-carte" viewBox="0 0 24 24"><path d="M9 5 3.5 7v13L9 18l5 1.7M9 5v13"/><path d="M17.5 13s3-2.6 3-5.4a3 3 0 0 0-6 0c0 2.8 3 5.4 3 5.4z"/><circle cx="17.5" cy="7.6" r="1"/></symbol>
-    <symbol id="ic-chart" viewBox="0 0 24 24"><path d="M6 20v-6M12 20V5M18 20v-9"/></symbol>
-    <symbol id="ic-chat" viewBox="0 0 24 24"><path d="M3.5 6.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5V16.5h-1a2 2 0 0 1-2-2z"/><path d="M8 9.5h8M8 13h5"/></symbol>
-    <symbol id="ic-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.5"/></symbol>
-    <symbol id="ic-clipboard" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><rect x="9" y="2.5" width="6" height="4" rx="1.5"/><path d="M9 11h6M9 15h4"/></symbol>
-    <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-    <symbol id="ic-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-    <symbol id="ic-credit-card" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="3"/><path d="M2.5 10h19M6.5 14.5h4"/></symbol>
-    <symbol id="ic-dashboard" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M10 3.5v17M10 12h10.5"/></symbol>
-    <symbol id="ic-deconnexion" viewBox="0 0 24 24"><path d="M9.5 4h-3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="m15 8 4 4-4 4M19 12H9.5"/></symbol>
-    <symbol id="ic-document" viewBox="0 0 24 24"><path d="M6.5 3.5h7l6 6v9a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z"/><path d="M13.5 3.5V8a1.5 1.5 0 0 0 1.5 1.5h4.5M8 13h8M8 16.5h5"/></symbol>
-    <symbol id="ic-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
-    <symbol id="ic-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
-    <symbol id="ic-eye-off" viewBox="0 0 24 24"><path d="M10.5 5.7A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.2 3M6.6 7.1A15.5 15.5 0 0 0 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2M3.5 3.5l17 17"/></symbol>
-    <symbol id="ic-fire" viewBox="0 0 24 24"><path d="M12 21c3.9 0 6.5-2.6 6.5-6.2 0-2.6-1.4-4.4-2.8-6-.6 1.4-1.5 2.2-2.5 2.6.4-3-.8-5.4-3.2-7.4-.4 3.8-4.5 6.2-4.5 10.8C5.5 18.4 8.1 21 12 21z"/></symbol>
-    <symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
-    <symbol id="ic-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/></symbol>
-    <symbol id="ic-ia-robot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="3.5"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><path d="M9 12.5V14M15 12.5V14M9.5 16.5h5M2.5 12.5v3M21.5 12.5v-3v6"/></symbol>
-    <symbol id="ic-inbox-empty" viewBox="0 0 24 24"><path d="m3.5 13.5 2.5-8a1.5 1.5 0 0 1 1.4-1h9.2a1.5 1.5 0 0 1 1.4 1l2.5 8"/><path d="M3.5 13.5v4a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-4h-5l-1.2 2H8.7l-1.2-2z"/></symbol>
-    <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></symbol>
-    <symbol id="ic-lightning" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></symbol>
-    <symbol id="ic-list" viewBox="0 0 24 24"><path d="M9 6.5h11.5M9 12h11.5M9 17.5h11.5M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></symbol>
-    <symbol id="ic-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9"/></symbol>
-    <symbol id="ic-location-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
-    <symbol id="ic-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2"/></symbol>
-    <symbol id="ic-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="m3.5 8 8.5 6 8.5-6"/></symbol>
-    <symbol id="ic-map" viewBox="0 0 24 24"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/></symbol>
-    <symbol id="ic-marketplace" viewBox="0 0 24 24"><path d="M3.5 9.5 5 4h14l1.5 5.5"/><path d="M3.5 9.5a2.75 2.75 0 0 0 5.5 0 3 3 0 0 0 6 0 2.75 2.75 0 0 0 5.5 0"/><path d="M5 12.5V20h14v-7.5"/><path d="M10 20v-4.5h4V20"/></symbol>
-    <symbol id="ic-money" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.4-.9-1.4-1.4-2.5-1.4-1.4 0-2.5.7-2.5 1.9 0 2.6 5 1.4 5 4 0 1.2-1.1 1.9-2.5 1.9-1.1 0-2.2-.5-2.6-1.5M12 6.3v1.5M12 16.2v1.5"/></symbol>
-    <symbol id="ic-nouvelle-demande" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></symbol>
-    <symbol id="ic-package" viewBox="0 0 24 24"><path d="M12 3.5 20 7.5v9l-8 4-8-4v-9z"/><path d="m4 7.5 8 4 8-4M12 11.5v9"/></symbol>
-    <symbol id="ic-parametres" viewBox="0 0 24 24"><path d="M4 6h8M16 6h4M4 12h3M11 12h9M4 18h9M17 18h3"/><circle cx="14" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></symbol>
-    <symbol id="ic-phone" viewBox="0 0 24 24"><path d="M6.5 3.5h2.8l1.5 4-2 1.3a11 11 0 0 0 5.4 5.4l1.3-2 4 1.5v2.8a2 2 0 0 1-2 2A15.5 15.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/></symbol>
-    <symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1M18 3.5v4h-4M6 20.5v-4h4"/></symbol>
-    <symbol id="ic-rocket" viewBox="0 0 24 24"><path d="M12 3c3.2 2 5 5.2 5 9v3.5H7V12c0-3.8 1.8-7 5-9z"/><circle cx="12" cy="9.5" r="1.5"/><path d="M7 12.5 4.5 15.5V18L7 16.5M17 12.5l2.5 3V18L17 16.5M10 18.5l2 3 2-3"/></symbol>
-    <symbol id="ic-save" viewBox="0 0 24 24"><path d="M5.5 3.5h11l3 3v11a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2z"/><path d="M8 3.5v4.5h7V3.5M7.5 20.5v-6h9v6"/></symbol>
-    <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
-    <symbol id="ic-siren" viewBox="0 0 24 24"><path d="M6.5 18v-5a5.5 5.5 0 0 1 11 0v5"/><rect x="4.5" y="18" width="15" height="3" rx="1"/><path d="M12 3v1.5M4.5 6l1 1M19.5 6l-1 1M3 12h1.5M19.5 12H21"/></symbol>
-    <symbol id="ic-sparkles" viewBox="0 0 24 24"><path d="M11 3.5 13 9.5 19 11.5 13 13.5 11 19.5 9 13.5 3 11.5 9 9.5z"/><path d="M19 3.5v3M17.5 5h3"/></symbol>
-    <symbol id="ic-star" viewBox="0 0 24 24"><path d="m12 3.8 2.4 5 5.4.7-4 3.7 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.7 5.4-.7z"/></symbol>
-    <symbol id="ic-stripe" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M15 9.2c0-1-1.3-1.7-3-1.7S9 8.2 9 9.3c0 2.7 6 1.4 6 4.2 0 1.1-1.3 1.8-3 1.8s-3-.7-3-1.7"/></symbol>
-    <symbol id="ic-tarifs" viewBox="0 0 24 24"><path d="M3.5 4.5a1 1 0 0 1 1-1h6.6a1 1 0 0 1 .7.3l8.4 8.4a1 1 0 0 1 0 1.4l-6.6 6.6a1 1 0 0 1-1.4 0L3.8 11.8a1 1 0 0 1-.3-.7z"/><circle cx="8" cy="8" r="1.25"/></symbol>
-    <symbol id="ic-tick" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
-    <symbol id="ic-trouver-artisan" viewBox="0 0 24 24"><path d="M7 9.5a5 5 0 0 1 10 0z"/><path d="M9 9.5v1a3 3 0 0 0 6 0v-1"/><path d="M4.5 20.5c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/></symbol>
-    <symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/></symbol>
-    <symbol id="ic-warning" viewBox="0 0 24 24"><path d="M10.3 4.2 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17h.01"/></symbol>
-  </svg>
+<body class="theme-internal client-layout map-page" data-map-role="client">
+  <div id="page-loader" aria-hidden="true"><div class="loader-spinner"></div></div>
+  <div id="header-container"></div>
 
-<div id="page-loader" class="page-loader"><div class="spinner spinner-dark"></div></div>
-<div id="header-container"></div>
+  <main class="map-main">
+    <div class="map-shell">
+      <section class="map-heading">
+        <div class="map-heading-copy">
+          <div class="map-eyebrow">Espace client</div>
+          <h1>Découvrir les artisans près de vous</h1>
+          <p>Explorez les profils publics partagés par les professionnels et filtrez les résultats par métier et distance.</p>
+        </div>
+        <nav class="map-heading-actions" aria-label="Actions de la carte">
+          <button class="map-action" id="map-theme-toggle" type="button" aria-pressed="false">Passer en thème sombre</button>
+          <a class="map-action map-button-primary" href="/client.html">Décrire mon projet</a>
+        </nav>
+      </section>
 
-<main class="carte-page">
-  <div class="container">
-    <div class="carte-header">
-      <h1><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-map"/></svg> Carte des artisans</h1>
-      <p>Visualisez la répartition des artisans et des demandes de travaux disponibles sur le territoire.</p>
+      <section class="map-kpis" aria-label="Indicateurs des artisans">
+        <article class="map-kpi is-highlight">
+          <span class="map-kpi-value" id="map-stat-global">—</span>
+          <span class="map-kpi-label" id="map-stat-global-label">Profils publics dans le rayon</span>
+        </article>
+        <article class="map-kpi">
+          <span class="map-kpi-value" id="map-stat-zone">—</span>
+          <span class="map-kpi-label" id="map-stat-zone-label">Profils après filtres</span>
+        </article>
+        <article class="map-kpi">
+          <span class="map-kpi-value" id="map-stat-radius">50 km</span>
+          <span class="map-kpi-label">Rayon de recherche</span>
+        </article>
+      </section>
+
+      <section class="map-workspace" aria-label="Carte de découverte des artisans">
+        <aside class="map-sidebar">
+          <div class="map-sidebar-heading">
+            <h2>Explorer les professionnels</h2>
+            <p>Les marqueurs regroupent les profils proches. Leur position est approximative et correspond à la ville, jamais à une adresse.</p>
+          </div>
+
+          <div class="map-search-wrap">
+            <label class="map-field-label" for="map-search">Rechercher une ville ou une entreprise</label>
+            <svg class="map-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.8"></circle>
+              <path d="m16 16 4.5 4.5"></path>
+            </svg>
+            <input class="map-search" id="map-search" type="search" placeholder="Ville ou nom d’entreprise" autocomplete="off">
+          </div>
+
+          <div class="map-filter-section">
+            <span class="map-field-label" id="map-trades-label">Filtrer par métier</span>
+            <div class="map-filter-list" id="map-trade-filters" role="group" aria-labelledby="map-trades-label"></div>
+            <p class="map-radius-help">Seuls les métiers renseignés dans le profil public sont proposés.</p>
+          </div>
+
+          <div class="map-radius-section">
+            <div class="map-radius-heading">
+              <label class="map-field-label" for="map-radius">Rayon de recherche</label>
+              <output class="map-radius-value" id="map-radius-value" for="map-radius">50 km</output>
+            </div>
+            <input class="map-radius" id="map-radius" type="range" min="10" max="100" step="5" value="50" aria-label="Rayon de recherche en kilomètres">
+            <p class="map-radius-help">Déplacez le repère ou cliquez sur la carte pour déplacer le centre.</p>
+            <div class="map-center-actions">
+              <button class="map-button" id="map-reset" type="button">Recentrer et réinitialiser</button>
+            </div>
+          </div>
+
+          <section class="map-selection" aria-live="polite">
+            <p class="map-selection-label" id="map-selection-label">Profils publics</p>
+            <h3 id="map-selection-title">Chargement des artisans…</h3>
+            <p class="map-selection-count" id="map-selection-count"></p>
+            <p class="map-selection-details" id="map-selection-details">Les profils affichent uniquement les informations partagées par l’entreprise.</p>
+            <p class="map-selection-note" id="map-selection-note"></p>
+            <div class="map-public-actions" id="map-public-actions" hidden>
+              <a class="map-button map-button-primary" id="map-public-profile-link" href="#" hidden>Consulter la fiche publique</a>
+              <a class="map-button" id="map-public-contact-link" href="#" hidden>Envoyer une demande à cet artisan</a>
+            </div>
+          </section>
+
+          <div class="map-zone-list map-artisan-list" id="map-zone-list" aria-label="Artisans avec un profil public"></div>
+          <div class="map-sidebar-footer">
+            <a class="map-button map-button-primary" href="/client.html">Décrire mon projet</a>
+            <p>Aucun badge de vérification, avis ou disponibilité en temps réel n’est affiché ici.</p>
+          </div>
+        </aside>
+
+        <section class="map-canvas-panel" aria-label="Carte interactive">
+          <div class="map-canvas">
+            <div id="map" role="application" aria-label="Carte des profils publics d’artisans"></div>
+            <div class="map-float-controls">
+              <button class="map-button" id="map-recenter" type="button">Recentrer</button>
+            </div>
+          </div>
+          <div class="map-legend" aria-label="Légende">
+            <span class="map-legend-item"><span class="map-legend-mark map-legend-cluster"></span>Profils publics regroupés</span>
+            <span class="map-legend-item"><span class="map-legend-mark map-legend-center"></span>Centre déplaçable</span>
+            <span class="map-legend-item"><span class="map-legend-mark map-legend-radius"></span>Rayon de recherche</span>
+          </div>
+          <div class="map-status" id="map-status" role="status" aria-live="polite" data-state="info">Préparation de la carte…<button class="map-retry" id="map-retry" type="button" hidden>Réessayer</button></div>
+        </section>
+      </section>
     </div>
+  </main>
 
-    <!-- // ----- STATS // ----- -->
-    <div class="stats-bar" id="stats-bar">
-      <div class="stat-card">
-        <div class="stat-value" id="stat-artisans">—</div>
-        <div class="stat-label">Artisans inscrits</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value" id="stat-demandes">—</div>
-        <div class="stat-label">Demandes disponibles</div>
-      </div>
-      <div class="stat-card highlight">
-        <div class="stat-value" id="stat-leads-zone">—</div>
-        <div class="stat-label">Leads dans la zone</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value" id="stat-rayon">50 km</div>
-        <div class="stat-label">Rayon de recherche</div>
-      </div>
-    </div>
-
-    <!-- // ----- CONTROLS // ----- -->
-    <div class="controls-panel">
-      <div class="radius-control">
-        <label for="radius-slider"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-list"/></svg> Rayon</label>
-        <input type="range" id="radius-slider" min="10" max="100" value="50" step="5">
-        <span class="radius-value" id="radius-display">50 km</span>
-      </div>
-      <button class="btn-reset" id="btn-reset">Réinitialiser</button>
-    </div>
-
-    <!-- // ----- MAP // ----- -->
-    <div class="map-wrapper">
-      <div id="map"></div>
-      <div class="map-loading" id="map-loading"><svg class="bs-icon bs-icon-spin" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-loader"/></svg> Chargement des données…</div>
-      <div class="map-error" id="map-error"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-warning"/></svg> Impossible de charger les données. Veuillez réessayer.</div>
-      <div class="map-empty" id="map-empty"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-info"/></svg> Aucun lead disponible dans cette zone pour le moment.</div>
-      <div class="map-legend">
-        <span><span class="legend-dot leads"></span> Zone avec leads (taille = nombre)</span>
-        <span><span class="legend-dot center"></span> Centre de recherche</span>
-        <span><span class="legend-dot zone"></span> Périmètre de recherche</span>
-      </div>
-    </div>
-  </div>
-</main>
-
-<div id="footer-container"></div>
-
-<!-- // ----- LEAFET JS // ----- -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<!-- // ----- SCRIPTS PARTAGÉS // ----- -->
-<script src="/js/config.js"></script>
-<script src="/js/api.js"></script>
-<script src="/js/session.js"></script>
-<script src="/js/main.js"></script>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  'use strict';
-
-  // ----- CONSTANTES // ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----
-  const DEFAULT_CENTER = [46.603, 2.5];  // Fallback France
-  const DEFAULT_RADIUS = 50; // km
-
-  // ----- ÉTAT // ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----
-  const state = {
-    center: { lat: DEFAULT_CENTER[0], lon: DEFAULT_CENTER[1] },
-    userCenter: { lat: DEFAULT_CENTER[0], lon: DEFAULT_CENTER[1] }, // centre de l'utilisateur connecté
-    radius: DEFAULT_RADIUS,
-    totalArtisans: 0,
-    totalDemandes: 0,
-    leadsInZone: 0,
-  };
-
-  let map, circle, marker, leadMarkers = [];
-  let debounceTimer = null;
-
-  // ----- DOM REFS // ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// -----
-  const $ = (id) => document.getElementById(id);
-  const elArtisans = $('stat-artisans');
-  const elDemandes = $('stat-demandes');
-  const elLeadsZone = $('stat-leads-zone');
-  const elRayon = $('stat-rayon');
-  const slider = $('radius-slider');
-  const radiusDisplay = $('radius-display');
-  const btnReset = $('btn-reset');
-  const loadingEl = $('map-loading');
-  const errorEl = $('map-error');
-  const emptyEl = $('map-empty');
-
-  // ----- HELPERS // ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----
-  function formatNumber(n) {
-    return new Intl.NumberFormat('fr-FR').format(n || 0);
-  }
-
-  function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = String(str);
-    return div.innerHTML;
-  }
-
-  function showLoading(show) {
-    if (loadingEl) loadingEl.style.display = show ? 'block' : 'none';
-  }
-
-  function showError(msg) {
-    if (errorEl) {
-      errorEl.textContent = msg || '<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-warning"/></svg> Impossible de charger les données. Veuillez réessayer.';
-      errorEl.style.display = 'block';
-    }
-    if (emptyEl) emptyEl.style.display = 'none';
-  }
-
-  function showEmpty() {
-    if (emptyEl) emptyEl.style.display = 'block';
-    if (errorEl) errorEl.style.display = 'none';
-  }
-
-  function hideStatus() {
-    if (errorEl) errorEl.style.display = 'none';
-    if (emptyEl) emptyEl.style.display = 'none';
-    if (loadingEl) loadingEl.style.display = 'none';
-  }
-
-  // ----- INITIALISATION DU CENTRE UTILISATEUR // ----// ----// ----// -----
-  async function initUserCenter() {
-    try {
-      // Récupérer l'utilisateur connecté (vérifie le token et rafraîchit les infos)
-      const user = await Session.verify();
-      if (user && typeof user.latitude === 'number' && typeof user.longitude === 'number') {
-        state.userCenter = { lat: user.latitude, lon: user.longitude };
-        state.center = { lat: user.latitude, lon: user.longitude };
-      }
-      // Sinon on garde le centre par défaut (France)
-    } catch (err) {
-      console.warn('👤 Utilisateur non connecté ou coordonnées indisponibles, centre par défaut utilisé.', err);
-    }
-  }
-
-  // ----- API // ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----
-  async function fetchMapStats() {
-    try {
-      const data = await API.get('/api/map/stats');
-      state.totalArtisans = data.total_artisans || 0;
-      state.totalDemandes = data.total_leads || 0;
-      return data;
-    } catch (err) {
-      console.warn('⚠️ Erreur stats (non bloquante):', err);
-      return null;
-    }
-  }
-
-  async function fetchLeadsForZone() {
-    showLoading(true);
-    hideStatus();
-
-    try {
-      const url = `/api/leads/map?lat=${state.center.lat}&lon=${state.center.lon}&rayon=${state.radius}`;
-      console.log('📡 Appel API:', url);
-
-      const data = await API.get(url);
-      console.log('📦 Données reçues:', data);
-
-      state.leadsInZone = data.total || 0;
-      const zones = data.zones || {};
-
-      updateStats();
-
-      if (Object.keys(zones).length === 0) {
-        showEmpty();
-        updateMarkers({});
-        return;
-      }
-
-      updateMarkers(zones);
-    } catch (err) {
-      console.warn('⚠️ Erreur leads (non bloquante):', err);
-      state.leadsInZone = 0;
-      updateStats();
-      showEmpty();
-      updateMarkers({});
-    } finally {
-      showLoading(false);
-    }
-  }
-
-  // ----- RENDU // ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----
-  function updateStats() {
-    elArtisans.textContent = formatNumber(state.totalArtisans);
-    elDemandes.textContent = formatNumber(state.totalDemandes);
-    elLeadsZone.textContent = formatNumber(state.leadsInZone);
-    elRayon.textContent = state.radius + ' km';
-  }
-
-  function updateMarkers(zones) {
-    leadMarkers.forEach(m => map.removeLayer(m));
-    leadMarkers = [];
-
-    const entries = Object.entries(zones);
-    if (entries.length === 0) {
-      showEmpty();
-      return;
-    }
-
-    hideStatus();
-
-    const counts = entries.map(([_, data]) => data.count || 0);
-    const maxCount = counts.length ? Math.max(...counts) : 1;
-
-    entries.forEach(([ville, data]) => {
-      if (typeof data.lat !== 'number' || typeof data.lon !== 'number') return;
-
-      const count = data.count || 0;
-      const radiusPx = Math.max(6, Math.min(28, 6 + Math.sqrt(count / maxCount) * 22));
-
-      const marker = L.circleMarker([data.lat, data.lon], {
-        radius: radiusPx,
-        color: '#7138D5',
-        weight: 1.5,
-        fillColor: '#7138D5',
-        fillOpacity: 0.65,
-      }).addTo(map);
-
-      const travaux = Array.isArray(data.type_travaux)
-        ? data.type_travaux.join(', ')
-        : (data.type_travaux || 'Non précisé');
-
-      marker.bindPopup(`
-        <div class="popup-ville">${escapeHtml(ville)}</div>
-        <div class="popup-leads">${count} demande${count > 1 ? 's' : ''}</div>
-        <div class="popup-travaux">${bsIcon('ic-briefcase',16)} ${escapeHtml(travaux)}</div>
-      `);
-
-      leadMarkers.push(marker);
-    });
-  }
-
-  // ----- INIT MAP // ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----
-  function initMap() {
-    map = L.map('map', {
-      center: [state.center.lat, state.center.lon],
-      zoom: 10,  // zoom plus proche si centre utilisateur
-      scrollWheelZoom: true,
-    });
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(map);
-
-    // Cercle
-    circle = L.circle([state.center.lat, state.center.lon], {
-      radius: state.radius * 1000,
-      color: '#7138D5',
-      weight: 2,
-      fillColor: '#7138D5',
-      fillOpacity: 0.08,
-    }).addTo(map);
-
-    // Marqueur central (déplaçable)
-    const icon = L.divIcon({
-      className: '',
-      html: `<div style="width:16px;height:16px;border-radius:50%;background:#2B2B2B;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,0.15);"></div>`,
-      iconSize: [16, 16],
-      iconAnchor: [8, 8],
-    });
-
-    marker = L.marker([state.center.lat, state.center.lon], {
-      icon: icon,
-      draggable: true,
-    }).addTo(map);
-
-    // Drag du marqueur
-    marker.on('dragend', function(e) {
-      const pos = e.target.getLatLng();
-      state.center.lat = pos.lat;
-      state.center.lon = pos.lng;
-      circle.setLatLng(pos);
-      fetchLeadsForZone();
-    });
-
-    // Clic sur la carte
-    map.on('click', function(e) {
-      state.center.lat = e.latlng.lat;
-      state.center.lon = e.latlng.lng;
-      marker.setLatLng(e.latlng);
-      circle.setLatLng(e.latlng);
-      fetchLeadsForZone();
-    });
-  }
-
-  // ----- CONTROLS // ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----
-  function bindControls() {
-    slider.addEventListener('input', function() {
-      const km = parseInt(this.value);
-      state.radius = km;
-      radiusDisplay.textContent = km + ' km';
-      circle.setRadius(km * 1000);
-      elRayon.textContent = km + ' km';
-
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(fetchLeadsForZone, 300);
-    });
-
-    btnReset.addEventListener('click', function() {
-      // Réinitialiser au centre de l'utilisateur (pas à la France entière)
-      state.center.lat = state.userCenter.lat;
-      state.center.lon = state.userCenter.lon;
-      state.radius = DEFAULT_RADIUS;
-
-      const latlng = L.latLng(state.userCenter.lat, state.userCenter.lon);
-      marker.setLatLng(latlng);
-      circle.setLatLng(latlng);
-      circle.setRadius(DEFAULT_RADIUS * 1000);
-      map.setView(latlng, 10);
-
-      slider.value = DEFAULT_RADIUS;
-      radiusDisplay.textContent = DEFAULT_RADIUS + ' km';
-
-      fetchLeadsForZone();
-    });
-  }
-
-  // ----- INIT // ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----
-  async function init() {
-    try {
-      // Récupérer le centre utilisateur AVANT d'initialiser la carte
-      await initUserCenter();
-
-      initMap();
-      bindControls();
-
-      await fetchMapStats();
-      await fetchLeadsForZone();
-
-      console.log('🗺️ Carte initialisée avec succès.');
-    } catch (err) {
-      console.error('❌ Erreur d\'initialisation:', err);
-      showError('Erreur de chargement de la carte.');
-    }
-  }
-
-  // ----- LANCEMENT // ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----// ----
-  setTimeout(init, 300);
-});
-</script>
+  <div id="footer-container"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/session.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/carte-client.js"></script>
 </body>
 </html>

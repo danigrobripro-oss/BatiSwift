@@ -23,7 +23,7 @@
 .market-card:hover{border-color:var(--color-purple-primary);box-shadow:var(--shadow-md)}
 .market-top{display:flex;justify-content:space-between;gap:.7rem}
 .market-card h2{font-family:var(--font-display);font-size:1.15rem;margin:0;color:var(--anthracite)}
-.market-badge{padding:.25rem .6rem;border-radius:999px;background:rgba(201,154,76,.15);font-size:.72rem;font-weight:700}
+.market-badge{padding:.25rem .6rem;border-radius:999px;background:rgba(113,56,213,.15);font-size:.72rem;font-weight:700}
 .market-meta{display:grid;gap:.4rem;margin:1rem 0;color:var(--text-secondary);font-size:.86rem}
 .market-desc{color:var(--text-secondary);line-height:1.5;font-size:.9rem;min-height:4.2em}
 .market-foot{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1rem;padding-top:1rem;border-top:1px solid rgba(17, 17, 20, 0.06)}
@@ -173,6 +173,9 @@ let selected=null;
 let stripe=null;
 let card=null;
 let clientSecret=null;
+let requestKey=null;
+let paymentReceived=false;
+let confirmingPayment=false;
 let autoOpened=false;
 
 const URGENCE={
@@ -253,8 +256,9 @@ function render(){
     const u=URGENCE[l.urgence||l.urgency]||URGENCE.normale;
     const distance=l.distance_km!=null?('<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-location-pin"/></svg> ~'+Number(l.distance_km)+' km'):('<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-location-pin"/></svg> Dans votre zone');
     const desc=l.description||'Aucune description disponible.';
+    const availability=l.demande_type==='directe'?'Demande pour vous':'Disponible';
     return '<article class="market-card">'+
-      '<div class="market-top"><div><h2>'+esc(type)+'</h2><small style="color:var(--text-secondary)">Demande #'+esc(l.id)+'</small></div><span class="market-badge">Disponible</span></div>'+
+      '<div class="market-top"><div><h2>'+esc(type)+'</h2><small style="color:var(--text-secondary)">Demande #'+esc(l.id)+'</small></div><span class="market-badge">'+availability+'</span></div>'+
       '<div class="market-meta"><span><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-accueil"/></svg> '+esc(city)+'</span><span>'+distance+'</span><span>'+u+'</span></div>'+
       '<div class="market-desc">'+esc(desc.slice(0,300))+(desc.length>300?'…':'')+'</div>'+
       '<div class="market-foot"><div class="market-price">10 €<small>par lead</small></div><button class="btn btn-gold btn-sm buy" data-id="'+esc(l.id)+'">Acheter le lead</button></div>'+
@@ -274,6 +278,7 @@ function openRequestedLead(){
 function openModal(id){
   selected=leads.find(l=>Number(l.id)===id);
   if(!selected)return;
+  paymentReceived=false;
   const desc=selected.description||'';
   summary.innerHTML='<h3 style="font-family:var(--font-display);margin:0 0 .5rem">'+esc(selected.type_travaux||'Travaux')+'</h3>'+
     '<p>'+bsIcon('ic-location-pin',16)+' '+esc(selected.client_ville||'Non précisée')+'</p><p>'+bsIcon('ic-money',16)+' 10 €</p><p>'+esc(desc.slice(0,250))+'</p>';
@@ -286,22 +291,79 @@ function destroyCard(){
   try{if(card)card.destroy()}catch(e){}
   card=null;stripe=null;clientSecret=null;
 }
-function closeModal(){
+function closeModal(cancelPayment=true){
+  if(cancelPayment&&confirmingPayment){
+    errors.textContent='Confirmation Stripe en cours. Attendez son résultat avant de fermer cette fenêtre.';
+    return;
+  }
+  const pendingRequestKey=requestKey;
+  if(cancelPayment&&pendingRequestKey&&!paymentReceived){
+    api('/api/artisan/lead-purchases/'+encodeURIComponent(pendingRequestKey)+'/cancel',{
+      method:'POST',
+      body:JSON.stringify({})
+    }).catch(error=>notify('Stripe n’a pas confirmé l’annulation du paiement : '+error.message,'danger'));
+  }
   modal.classList.remove('open');modal.setAttribute('aria-hidden','true');
-  selected=null;destroyCard();errors.textContent='';
+  selected=null;destroyCard();errors.textContent='';requestKey=null;paymentReceived=false;confirmingPayment=false;
   payBtn.disabled=true;payBtn.innerHTML='<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-credit-card"/></svg> Payer 10 €';
+}
+
+function newPaymentRequestKey(){
+  if(window.crypto&&typeof window.crypto.randomUUID==='function')return window.crypto.randomUUID();
+  if(!window.crypto||typeof window.crypto.getRandomValues!=='function')throw new Error('Ce navigateur ne permet pas de sécuriser la tentative de paiement.');
+  const bytes=new Uint8Array(16);window.crypto.getRandomValues(bytes);
+  const hex=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
+
+async function waitForServerPurchase(key,leadId){
+  if(selected&&selected.id===leadId&&requestKey===key)errors.textContent='Paiement reçu par Stripe. Vérification sécurisée du serveur…';
+  for(let attempt=0;attempt<15;attempt++){
+    await new Promise(resolve=>setTimeout(resolve,1000));
+    try{
+      const state=await api('/api/artisan/lead-purchases/'+encodeURIComponent(key));
+      if(state.purchased){
+        if(selected&&selected.id===leadId&&requestKey===key)closeModal(false);
+        notify('Paiement confirmé et lead attribué. Les coordonnées sont disponibles dans Mes achats.','success');
+        load();
+        return;
+      }
+      if(state.status==='refunded'||state.status==='refund_pending'){
+        if(selected&&selected.id===leadId&&requestKey===key)errors.textContent='Le lead n’a pas été attribué. Le remboursement est '+(state.status==='refunded'?'confirmé':'en cours de traitement')+'.';
+        return;
+      }
+      if(state.status==='canceled'){
+        if(selected&&selected.id===leadId&&requestKey===key)errors.textContent='Le paiement a été annulé. Vous pouvez réessayer depuis la Marketplace.';
+        return;
+      }
+    }catch(error){
+      console.warn('[Marketplace] Vérification du paiement en attente :',error.message);
+    }
+  }
+  if(selected&&selected.id===leadId&&requestKey===key)errors.textContent='Stripe a reçu le paiement, mais sa confirmation serveur est encore en attente. Ne relancez pas le paiement; vérifiez Mes achats dans quelques instants.';
 }
 
 function preparePayment(){
   destroyCard();
   payBtn.disabled=true;payBtn.innerHTML='<svg class="bs-icon bs-icon-spin" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-loader"/></svg> Préparation…';
   const leadId=selected.id;
+  try{requestKey=newPaymentRequestKey()}catch(error){errors.textContent=error.message;return}
   const loadStripe=window.Stripe?Promise.resolve():new Promise((ok,no)=>{
     const s=document.createElement('script');s.src='https://js.stripe.com/v3/';s.onload=ok;s.onerror=()=>no(new Error('Impossible de charger Stripe.'));document.head.appendChild(s);
   });
-  loadStripe.then(()=>api('/api/create-payment-intent',{method:'POST',body:JSON.stringify({lead_id:leadId})}))
+  loadStripe.then(()=>API.createPaymentIntent(leadId,requestKey))
   .then(d=>{
-    if(!selected||selected.id!==leadId)return; /* modale fermée entre-temps */
+    requestKey=d.request_key||requestKey;
+    if(!selected||selected.id!==leadId){
+      if(requestKey)api('/api/artisan/lead-purchases/'+encodeURIComponent(requestKey)+'/cancel',{method:'POST',body:JSON.stringify({})})
+        .catch(error=>console.warn('[Marketplace] Annulation après fermeture impossible :',error.message));
+      return;
+    }
+    if(d.status==='awaiting_webhook'||d.status==='succeeded'){
+      paymentReceived=true;payBtn.disabled=true;
+      waitForServerPurchase(requestKey,leadId);
+      return;
+    }
     if(!d.publishable_key||!d.client_secret)throw new Error('Stripe n’a pas fourni les informations de paiement.');
     stripe=Stripe(d.publishable_key);
     const elements=stripe.elements();
@@ -319,18 +381,21 @@ function preparePayment(){
 
 payBtn.onclick=async function(){
   if(!stripe||!card||!clientSecret)return;
+  const paymentKey=requestKey;
+  const paymentLeadId=selected.id;
+  confirmingPayment=true;
   payBtn.disabled=true;payBtn.innerHTML='<svg class="bs-icon bs-icon-spin" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-loader"/></svg> Paiement…';errors.textContent='';
   try{
     const result=await stripe.confirmCardPayment(clientSecret,{payment_method:{card:card}});
     if(result.error)throw new Error(result.error.message);
-    if(!result.paymentIntent||result.paymentIntent.status!=='succeeded')throw new Error('Le paiement n’a pas été confirmé.');
-    closeModal();
-    /* L'attribution du lead est faite par le serveur (webhook Stripe), jamais par cette page. */
-    notify('<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-check"/></svg> Paiement reçu. Le lead vous est attribué dès la confirmation du serveur (quelques secondes) : retrouvez-le dans « Mes achats ».','success');
-    setTimeout(load,1500);setTimeout(load,6000);
+    if(!result.paymentIntent||!['succeeded','processing'].includes(result.paymentIntent.status))throw new Error('Le paiement n’a pas été confirmé.');
+    paymentReceived=true;payBtn.disabled=true;
+    confirmingPayment=false;
+    await waitForServerPurchase(paymentKey,paymentLeadId);
   }catch(e){
+    confirmingPayment=false;
     errors.textContent=e.message;
-    payBtn.disabled=!(stripe&&card&&clientSecret);payBtn.innerHTML='<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-credit-card"/></svg> Payer 10 €';
+    payBtn.disabled=paymentReceived||!(stripe&&card&&clientSecret);payBtn.innerHTML='<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-credit-card"/></svg> Payer 10 €';
   }
 };
 document.getElementById('close-modal').onclick=closeModal;

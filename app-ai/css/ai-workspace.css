@@ -28,7 +28,7 @@
 .ai-row { display:flex; gap:.75rem; flex-wrap:wrap; align-items:center; }
 .ai-actions { display:flex; gap:.6rem; justify-content:flex-end; flex-wrap:wrap; }
 .ai-badge { display:inline-block; font-size:.72rem; font-weight:700; padding:2px 9px; border-radius:20px; white-space:nowrap; }
-.ai-badge-neutral { background:#F8F6F3; color:#5A5A66; border:1px solid rgba(17, 17, 20, 0.06); }
+.ai-badge-neutral { background:#F4F4F7; color:#5A5A66; border:1px solid rgba(17, 17, 20, 0.06); }
 .ai-badge-ok { background:rgba(16, 185, 129, 0.1); color:#10B981; }
 .ai-badge-warn { background:rgba(245, 158, 11, 0.1); color:#F59E0B; }
 .ai-badge-bad { background:rgba(239, 68, 68, 0.1); color:#EF4444; }
@@ -36,7 +36,7 @@
 .ai-loading, .ai-empty { text-align:center; color:#5A5A66; padding:2rem 1rem; font-size:.9rem; }
 .ai-list { margin:.25rem 0 .75rem 1.1rem; display:flex; flex-direction:column; gap:.3rem; font-size:.92rem; }
 .ai-notice { background: rgba(245, 158, 11, 0.1); border:1px solid #F59E0B; color:#7C4A03; border-radius:10px; padding:.75rem 1rem; font-size:.85rem; margin-bottom:1rem; }
-.ai-note-muted { background: #F8F6F3; border-radius:8px; padding:.7rem .9rem; color:#5A5A66; font-size:.82rem; }
+.ai-note-muted { background: #F4F4F7; border-radius:8px; padding:.7rem .9rem; color:#5A5A66; font-size:.82rem; }
 .ai-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:1rem; margin-bottom:1.5rem; }
 .ai-kpi { background:#fff; border:1px solid rgba(17, 17, 20, 0.06); border-radius:12px; padding:1rem 1.1rem; }
 .ai-kpi span { display:block; font-size:.78rem; color:#5A5A66; }
@@ -51,7 +51,7 @@
 .ai-tab { background:none; border:none; padding:.6rem .9rem; font:inherit; font-weight:600; color:#5A5A66; cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
 .ai-tab.active { color:#111114; border-bottom-color:#7138D5; }
 .ai-tab-count { margin-left:.4rem; background:rgba(113, 56, 213, 0.08); color:#8251DC; border-radius:10px; padding:0 7px; font-size:.72rem; }
-.ai-drop { border:2px dashed rgba(17, 17, 20, 0.06); border-radius:12px; background:#F8F6F3; text-align:center; padding:1.5rem 1rem; cursor:pointer; display:flex; flex-direction:column; gap:.25rem; }
+.ai-drop { border:2px dashed rgba(17, 17, 20, 0.06); border-radius:12px; background:#F4F4F7; text-align:center; padding:1.5rem 1rem; cursor:pointer; display:flex; flex-direction:column; gap:.25rem; }
 .ai-drop.over, .ai-drop:focus-visible { border-color:#7138D5; background:rgba(113, 56, 213, 0.08); outline:none; }
 .ai-drop small { color:#5A5A66; }
 #ai-toasts { position:fixed; right:1rem; bottom:1rem; display:flex; flex-direction:column; gap:.5rem; z-index:400; max-width:min(92vw,380px); }
@@ -68,12 +68,12 @@
 /* ── 1. QUALIFICATION : dossier à gauche, rapport à droite ── */
 .qa-grid { display:grid; grid-template-columns:minmax(300px,380px) 1fr; gap:1.5rem; align-items:start; }
 .qa-history { margin-top:1.25rem; display:flex; flex-direction:column; gap:.4rem; max-height:340px; overflow:auto; }
-.qa-hist-item { text-align:left; background:#F8F6F3; border:1px solid rgba(17, 17, 20, 0.06); border-radius:8px; padding:.55rem .7rem; cursor:pointer; font:inherit; }
+.qa-hist-item { text-align:left; background:#F4F4F7; border:1px solid rgba(17, 17, 20, 0.06); border-radius:8px; padding:.55rem .7rem; cursor:pointer; font:inherit; }
 .qa-hist-item.active { border-color:#7138D5; background:rgba(113, 56, 213, 0.08); }
 .qa-hist-item small { display:block; color:#5A5A66; }
 .qa-report-head { display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; }
 .qa-anom { border-left:4px solid #F59E0B; background:rgba(245, 158, 11, 0.1); padding:.6rem .8rem; border-radius:6px; margin-bottom:.5rem; font-size:.9rem; }
-.qa-anom.info { border-left-color:#5A5A66; background:#F8F6F3; }
+.qa-anom.info { border-left-color:#5A5A66; background:#F4F4F7; }
 
 /* ── 2. CHANTIER : terrain, mobile d'abord, gros boutons ──── */
 .ch-bar { display:flex; gap:.6rem; align-items:center; margin-bottom:1rem; }
@@ -88,18 +88,18 @@
 .ch-item { background:#fff; border:1px solid rgba(17, 17, 20, 0.06); border-radius:12px; padding:.8rem .95rem; }
 .ch-item-head { display:flex; justify-content:space-between; gap:.5rem; font-size:.78rem; color:#5A5A66; margin-bottom:.35rem; align-items:center; }
 .ch-item p { white-space:pre-wrap; font-size:.95rem; }
-.ch-item.cr { border-left:4px solid #7138D5; background:#F8F6F3; }
+.ch-item.cr { border-left:4px solid #7138D5; background:#F4F4F7; }
 .ch-rec { text-align:center; font-size:2rem; font-variant-numeric:tabular-nums; margin:1rem 0; }
 .ch-rec.on { color:#EF4444; }
 @media (max-width:900px) { .ch-actions { position:sticky; bottom:.5rem; z-index:20; background:#F4F4F7; padding:.5rem 0; margin:0 0 .5rem; } }
 
 /* ── 3. ACHATS : tableau de bord financier ────────────────── */
 .ac-sites { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:1rem; margin-bottom:1.5rem; }
-.ac-bar { height:10px; border-radius:6px; background:#F8F6F3; overflow:hidden; margin:.6rem 0; }
+.ac-bar { height:10px; border-radius:6px; background:#F4F4F7; overflow:hidden; margin:.6rem 0; }
 .ac-bar > i { display:block; height:100%; background:#10B981; }
 .ac-bar.vigilance > i { background:#F59E0B; } .ac-bar.depassement > i { background:#EF4444; }
 .ac-nums { display:flex; justify-content:space-between; font-size:.85rem; gap:.5rem; flex-wrap:wrap; }
-.ac-detail td { background:#F8F6F3; }
+.ac-detail td { background:#F4F4F7; }
 .ac-row { cursor:pointer; } .ac-row:hover td { background:rgba(113, 56, 213, 0.08); }
 
 /* ── 4. TRAVAUX SUP' : comparaison avant/après + avenant ──── */
