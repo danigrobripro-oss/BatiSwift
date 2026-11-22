@@ -40,7 +40,7 @@
       <section id="public-artisan-request" class="public-artisan-request" hidden aria-labelledby="public-artisan-request-title">
         <h2 id="public-artisan-request-title">Votre demande pour <span id="public-artisan-request-target"></span></h2>
         <p class="public-artisan-request-note">Votre nom et votre téléphone ne seront pas affichés publiquement. Ils resteront masqués à l’artisan jusqu’à la confirmation de l’achat du lead.</p>
-        <form id="public-artisan-request-form">
+        <form id="public-artisan-request-form" data-antispam data-alert-id="public-artisan-request-status">
           <div id="public-artisan-request-fields">
             <div class="public-artisan-form-grid">
               <div class="public-artisan-form-field">
@@ -103,6 +103,7 @@
   <script src="/js/api.js"></script>
   <script src="/js/session.js"></script>
   <script src="/js/main.js"></script>
+  <script src="/js/anti-spam.js"></script>
   <script src="/js/artisan-public.js"></script>
 </body>
 </html>

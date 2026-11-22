@@ -10,10 +10,27 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png" />
 <link rel="icon" type="image/svg+xml" href="/assets/favicon-v2.svg">
-<link rel="icon" type="image/svg+xml" href="/assets/favicon-v2.svg" />
-<link rel="icon" type="image/svg+xml" href="/assets/favicon-v2.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
   <link rel="manifest" href="/assets/site.webmanifest" />
+<meta name="description" content="Connectez-vous à votre espace BâtiSwift — accès artisan ou client pour gérer vos chantiers et demandes de travaux.">
+
+<!-- Open Graph / Réseaux Sociaux -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://batiswift.onrender.com/connexion.html">
+<meta property="og:title" content="Connexion — BâtiSwift">
+<meta property="og:description" content="Connectez-vous à votre espace BâtiSwift — accès artisan ou client pour gérer vos chantiers et demandes de travaux.">
+<meta property="og:image" content="https://batiswift.onrender.com/assets/og-image.png">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://batiswift.onrender.com/connexion.html">
+<meta name="twitter:title" content="Connexion — BâtiSwift">
+<meta name="twitter:description" content="Connectez-vous à votre espace BâtiSwift — accès artisan ou client pour gérer vos chantiers et demandes de travaux.">
+<meta name="twitter:image" content="https://batiswift.onrender.com/assets/og-image.png">
+
+<link rel="canonical" href="https://batiswift.onrender.com/connexion.html">
+
+
   <meta name="theme-color" content="#17131F" />
 
   <link rel="stylesheet" href="/css/style.css">
@@ -173,7 +190,7 @@
       </div>
       <div id="alert-login" class="alert" style="display:none"></div>
 
-      <form id="form-login" novalidate>
+      <form id="form-login" novalidate data-antispam data-alert-id="alert-login">
         <div class="form-group">
           <label class="form-label" for="email">E-mail <span class="req">*</span></label>
           <input id="email" type="email" class="form-control" placeholder="vous@exemple.fr" required autocomplete="email">
@@ -210,6 +227,7 @@
 <script src="/js/api.js"></script>
 <script src="/js/session.js"></script>
 <script src="/js/main.js"></script>
+<script src="/js/anti-spam.js"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', async function() {

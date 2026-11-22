@@ -386,7 +386,7 @@ payBtn.onclick=async function(){
   confirmingPayment=true;
   payBtn.disabled=true;payBtn.innerHTML='<svg class="bs-icon bs-icon-spin" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-loader"/></svg> Paiement…';errors.textContent='';
   try{
-    const result=await stripe.confirmCardPayment(clientSecret,{payment_method:{card:card}});
+    const result=await stripe.confirmCardPayment(clientSecret,{payment_method:{card:card},redirect:'if_required'});
     if(result.error)throw new Error(result.error.message);
     if(!result.paymentIntent||!['succeeded','processing'].includes(result.paymentIntent.status))throw new Error('Le paiement n’a pas été confirmé.');
     paymentReceived=true;payBtn.disabled=true;

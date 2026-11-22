@@ -20,15 +20,30 @@
 
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png" />
 
-<link rel="icon" type="image/svg+xml" href="/assets/favicon-v2.svg">
-
-<link rel="icon" type="image/svg+xml" href="/assets/favicon-v2.svg" />
-
-<link rel="icon" type="image/svg+xml" href="/assets/favicon-v2.svg">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon-v2.svg">
 
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
 
   <link rel="manifest" href="/assets/site.webmanifest" />
+
+<meta name="description" content="Déposez votre demande de travaux sur BâtiSwift — trouvez un artisan qualifié près de chez vous en quelques clics.">
+
+<!-- Open Graph / Réseaux Sociaux -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://batiswift.onrender.com/client.html">
+<meta property="og:title" content="Déposer une demande — BâtiSwift">
+<meta property="og:description" content="Déposez votre demande de travaux sur BâtiSwift — trouvez un artisan qualifié près de chez vous en quelques clics.">
+<meta property="og:image" content="https://batiswift.onrender.com/assets/og-image.png">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="https://batiswift.onrender.com/client.html">
+<meta name="twitter:title" content="Déposer une demande — BâtiSwift">
+<meta name="twitter:description" content="Déposez votre demande de travaux sur BâtiSwift — trouvez un artisan qualifié près de chez vous en quelques clics.">
+<meta name="twitter:image" content="https://batiswift.onrender.com/assets/og-image.png">
+
+<link rel="canonical" href="https://batiswift.onrender.com/client.html">
+
 
   <meta name="theme-color" content="#17131F" />
 
@@ -492,7 +507,7 @@
 
       <div class="chat-input-zone">
 
-        <form id="chat-form">
+        <form id="chat-form" data-antispam>
 
           <div class="chat-input-row">
 
@@ -644,6 +659,8 @@
 
 <script src="/js/main.js"></script>
 
+<script src="/js/anti-spam.js"></script>
+
 <script>
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -664,13 +681,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
+  function escHtml(unsafe) {
+    return String(unsafe == null ? '' : unsafe)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
   function addMsg(role, content) {
 
     const d = document.createElement('div');
 
     d.className = `chat-bubble chat-${role} fade-in`;
 
-    d.innerHTML = `<p>${content.replace(/\n/g,'<br>')}</p>`;
+    d.innerHTML = `<p>${escHtml(content).replace(/\n/g,'<br>')}</p>`;
 
     msgs.appendChild(d);
 
@@ -800,7 +826,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
           conf.innerHTML = `<div class="alert alert-success" style="margin:0 var(--space-lg) var(--space-md);display:flex;flex-direction:column;gap:8px;">
 
-            <div><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-check"/></svg> <strong>Demande enregistrée !</strong> Un artisan vous rappellera sous 1h. Référence #${data.lead_id}</div>
+            <div><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-check"/></svg> <strong>Demande enregistrée !</strong> Un artisan vous rappellera sous 1h. Référence #${escHtml(data.lead_id)}</div>
 
             <div><a href="/client-dashboard.html" class="btn btn-primary btn-sm" style="display:inline-block;margin-top:6px;">Accéder à mon espace client →</a></div>
 
@@ -812,7 +838,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       }
 
-    } catch {
+    } catch(e) {
 
       document.getElementById('typing')?.remove();
 
@@ -824,7 +850,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-  document.getElementById('chat-form').addEventListener('submit', e => { e.preventDefault(); send(input.value); });
+  document.getElementById('chat-form').addEventListener('submit', e => {
+    e.preventDefault();
+    var form = e.currentTarget;
+    if (window.BatiSwiftAntiSpam) {
+      var result = window.BatiSwiftAntiSpam.check(form);
+      if (!result.ok) {
+        addMsg('assistant', result.reason || 'Soumission rejetée.');
+        return;
+      }
+    }
+    send(input.value);
+  });
 
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input.value); } });
 

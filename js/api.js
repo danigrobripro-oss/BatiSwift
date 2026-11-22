@@ -7,11 +7,22 @@
 // ─── FETCH DE BASE ───────────────────────────────────────────
 async function apiFetch(endpoint, options = {}, _retry = true) {
   const token = localStorage.getItem(CONFIG.TOKEN_KEY);
+  // Jeton anti-spam généré côté client (js/anti-spam.js, sessionStorage)
+  const antiSpamToken = sessionStorage.getItem('batiswift_submit_token');
   const url   = CONFIG.API_URL + endpoint;
 
   const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
   if (token) headers['Authorization'] = 'Bearer ' + token;
   if (options.headers) Object.assign(headers, options.headers);
+
+  // Ajoute le jeton anti-spam au corps JSON des requêtes modifiant des données
+  if (options.body && /^(POST|PUT|PATCH|DELETE)$/.test(options.method || 'GET')) {
+    try {
+      const body = JSON.parse(options.body);
+      if (antiSpamToken) body._submit_token = antiSpamToken;
+      options.body = JSON.stringify(body);
+    } catch(e) {}
+  }
 
   // Timeout 60s (Render free tier peut mettre 30-60s à réveiller le service)
   const controller = new AbortController();
@@ -180,6 +191,7 @@ const API = {
     createPaymentIntent: function(leadId, requestKey) {
       return apiFetch('/api/create-payment-intent', {
         method: 'POST',
+        headers: { 'Idempotency-Key': requestKey },
         body: JSON.stringify({ lead_id: leadId, request_key: requestKey })
       });
     },
