@@ -821,17 +821,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
         const conf = document.getElementById('lead-confirmation');
-
         if (conf) {
-
+          const catLabel = data.project_category_label ? `<div style="font-size:.88rem;color:var(--text-secondary)">Projet qualifié : <strong>${escHtml(data.project_category_label)}</strong></div>` : '';
           conf.innerHTML = `<div class="alert alert-success" style="margin:0 var(--space-lg) var(--space-md);display:flex;flex-direction:column;gap:8px;">
-
-            <div><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-check"/></svg> <strong>Demande enregistrée !</strong> Un artisan vous rappellera sous 1h. Référence #${escHtml(data.lead_id)}</div>
-
+            <div><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-check"/></svg> <strong>Demande qualifiée et enregistrée !</strong> Référence #${escHtml(data.lead_id)}</div>
+            ${catLabel}
+            <div style="font-size:.88rem">Les professionnels qualifiés de votre secteur ont été alertés. Vous pouvez suivre l'avancement dans votre espace client.</div>
             <div><a href="/client-dashboard.html" class="btn btn-primary btn-sm" style="display:inline-block;margin-top:6px;">Accéder à mon espace client →</a></div>
-
           </div>`;
-
         }
 
         input.disabled = true; btn.disabled = true;

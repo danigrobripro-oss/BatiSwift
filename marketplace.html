@@ -41,7 +41,21 @@
 #card-errors{color:var(--danger,#b42318);font-size:.85rem;min-height:1.3em;margin:.5rem 0}
 .modal-actions{display:flex;justify-content:flex-end;gap:.6rem;margin-top:1rem}
 @media(max-width:760px){.market-head{flex-direction:column;align-items:flex-start}.market-grid{grid-template-columns:1fr}.market-bar{align-items:flex-start;flex-direction:column}}
-</style>
+
+    .market-cat-badge { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .cat-5 { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .cat-10 { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .cat-30 { background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .cat-50 { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.3); }
+    .cat-100 { background: linear-gradient(135deg, rgba(217, 119, 6, 0.2), rgba(245, 158, 11, 0.25)); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.5); font-weight: 800; }
+    .market-quality-badge { font-size: .74rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
+    .quality-high { background: rgba(16, 185, 129, 0.12); color: #10b981; }
+    .quality-med { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
+    .quality-low { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+    .market-price-tag { font-size: 1.15rem; font-weight: 800; color: var(--text-primary); }
+    .market-price-tag small { display: block; font-size: .72rem; font-weight: 400; color: var(--text-secondary); }
+
+  </style>
   <script src="/icons.js"></script>
 </head>
 <body class="theme-internal">  <!-- Sprite SVG BâtiSwift (52 icônes officielles) -->
@@ -178,6 +192,21 @@ let paymentReceived=false;
 let confirmingPayment=false;
 let autoOpened=false;
 
+
+const CAT_BADGES = {
+  depannage: '<span class="market-cat-badge cat-5"><svg class="bs-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-lightning"/></svg> Dépannage (5 €)</span>',
+  intermediaire: '<span class="market-cat-badge cat-10"><svg class="bs-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-check"/></svg> Intermédiaire (10 €)</span>',
+  projet_moyen: '<span class="market-cat-badge cat-30"><svg class="bs-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-briefcase"/></svg> Projet moyen (30 €)</span>',
+  gros_projet: '<span class="market-cat-badge cat-50"><svg class="bs-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-chart"/></svg> Gros chantier (50 €)</span>',
+  construction_complete: '<span class="market-cat-badge cat-100"><svg class="bs-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-sparkles"/></svg> Construction Bâtiment (100 €)</span>'
+};
+
+const QUALITY_BADGES = {
+  elevee: '<span class="market-quality-badge quality-high" title="Coordonnées vérifiées et projet détaillé">★ Qualité élevée</span>',
+  moyenne: '<span class="market-quality-badge quality-med">Qualité standard</span>',
+  faible: '<span class="market-quality-badge quality-low">En cours de précision</span>'
+};
+
 const URGENCE={
   immediate:'<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-siren"/></svg> Urgent',
   urgent:'<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-siren"/></svg> Urgent',
@@ -257,11 +286,17 @@ function render(){
     const distance=l.distance_km!=null?('<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-location-pin"/></svg> ~'+Number(l.distance_km)+' km'):('<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-location-pin"/></svg> Dans votre zone');
     const desc=l.description||'Aucune description disponible.';
     const availability=l.demande_type==='directe'?'Demande pour vous':'Disponible';
+    const catKey = l.project_category || 'intermediaire';
+    const catBadge = CAT_BADGES[catKey] || ('<span class="market-cat-badge cat-10">'+esc(l.project_category_label||'10 €')+'</span>');
+    const qualityBadge = QUALITY_BADGES[l.quality_level] || '';
+    const priceEur = l.price_eur != null ? l.price_eur : 10;
+    const catLabel = l.project_category_label || (priceEur + ' €');
+
     return '<article class="market-card">'+
-      '<div class="market-top"><div><h2>'+esc(type)+'</h2><small style="color:var(--text-secondary)">Demande #'+esc(l.id)+'</small></div><span class="market-badge">'+availability+'</span></div>'+
+      '<div class="market-top"><div><h2>'+esc(type)+'</h2><div style="display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap">'+catBadge+qualityBadge+'</div><small style="color:var(--text-secondary);display:inline-block;margin-top:3px">Demande #'+esc(l.id)+'</small></div><span class="market-badge">'+availability+'</span></div>'+
       '<div class="market-meta"><span><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-accueil"/></svg> '+esc(city)+'</span><span>'+distance+'</span><span>'+u+'</span></div>'+
       '<div class="market-desc">'+esc(desc.slice(0,300))+(desc.length>300?'…':'')+'</div>'+
-      '<div class="market-foot"><div class="market-price">10 €<small>par lead</small></div><button class="btn btn-gold btn-sm buy" data-id="'+esc(l.id)+'">Acheter le lead</button></div>'+
+      '<div class="market-foot"><div class="market-price-tag">'+priceEur+' €<small>'+esc(catLabel)+'</small></div><button class="btn btn-gold btn-sm buy" data-id="'+esc(l.id)+'">Acheter le lead ('+priceEur+' €)</button></div>'+
       '</article>';
   }).join('');
   leadsEl.querySelectorAll('.buy').forEach(b=>b.onclick=()=>openModal(Number(b.dataset.id)));
@@ -280,8 +315,11 @@ function openModal(id){
   if(!selected)return;
   paymentReceived=false;
   const desc=selected.description||'';
+  const priceEur = selected.price_eur != null ? selected.price_eur : 10;
+  const catLabel = selected.project_category_label || (priceEur + ' €');
   summary.innerHTML='<h3 style="font-family:var(--font-display);margin:0 0 .5rem">'+esc(selected.type_travaux||'Travaux')+'</h3>'+
-    '<p>'+bsIcon('ic-location-pin',16)+' '+esc(selected.client_ville||'Non précisée')+'</p><p>'+bsIcon('ic-money',16)+' 10 €</p><p>'+esc(desc.slice(0,250))+'</p>';
+    '<div style="margin-bottom:.5rem">'+(CAT_BADGES[selected.project_category]||'')+' '+(QUALITY_BADGES[selected.quality_level]||'')+'</div>'+
+    '<p>'+bsIcon('ic-location-pin',16)+' '+esc(selected.client_ville||'Non précisée')+'</p><p>'+bsIcon('ic-money',16)+' <strong>'+priceEur+' € TTC</strong> ('+esc(catLabel)+')</p><p>'+esc(desc.slice(0,250))+'</p>';
   errors.textContent='';
   modal.classList.add('open');modal.setAttribute('aria-hidden','false');
   preparePayment();
@@ -305,7 +343,7 @@ function closeModal(cancelPayment=true){
   }
   modal.classList.remove('open');modal.setAttribute('aria-hidden','true');
   selected=null;destroyCard();errors.textContent='';requestKey=null;paymentReceived=false;confirmingPayment=false;
-  payBtn.disabled=true;payBtn.innerHTML='<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-credit-card"/></svg> Payer 10 €';
+  payBtn.disabled=true;payBtn.innerHTML='<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-credit-card"/></svg> Payer ' + (selected ? (selected.price_eur || 10) : 10) + ' €';
 }
 
 function newPaymentRequestKey(){
@@ -371,9 +409,9 @@ function preparePayment(){
     card.mount('#card-element');
     card.on('change',e=>errors.textContent=e.error?e.error.message:'');
     clientSecret=d.client_secret;
-    payBtn.disabled=false;payBtn.innerHTML='<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-credit-card"/></svg> Payer 10 €';
+    payBtn.disabled=false;payBtn.innerHTML='<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-credit-card"/></svg> Payer ' + (selected ? (selected.price_eur || 10) : 10) + ' €';
   }).catch(e=>{
-    errors.textContent=e.message;payBtn.disabled=true;payBtn.innerHTML='<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-credit-card"/></svg> Payer 10 €';
+    errors.textContent=e.message;payBtn.disabled=true;payBtn.innerHTML='<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-credit-card"/></svg> Payer ' + (selected ? (selected.price_eur || 10) : 10) + ' €';
     /* lead pris entre-temps par un autre artisan : on rafraîchit la liste */
     if(/plus disponible/i.test(e.message))setTimeout(function(){closeModal();load()},2500);
   });
@@ -395,7 +433,7 @@ payBtn.onclick=async function(){
   }catch(e){
     confirmingPayment=false;
     errors.textContent=e.message;
-    payBtn.disabled=paymentReceived||!(stripe&&card&&clientSecret);payBtn.innerHTML='<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-credit-card"/></svg> Payer 10 €';
+    payBtn.disabled=paymentReceived||!(stripe&&card&&clientSecret);payBtn.innerHTML='<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-credit-card"/></svg> Payer ' + (selected ? (selected.price_eur || 10) : 10) + ' €';
   }
 };
 document.getElementById('close-modal').onclick=closeModal;

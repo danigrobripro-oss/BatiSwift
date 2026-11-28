@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
   async function loadProfile() {
     try {
-      const res = await fetch(`${API_BASE}/api/artisan/me?token=${token}`);
+      const res = await fetch(`${API_BASE}/api/me`, { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' } });
       if (!res.ok) throw new Error('Erreur');
       const data = await res.json();
       document.getElementById('prof-name').value = data.name || '';
@@ -205,7 +205,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     const zones = zone.split(',').map(s => s.trim()).filter(Boolean);
 
     try {
-      const res = await fetch(`${API_BASE}/api/artisan/settings?token=${token}`, {
+      const res = await fetch(`${API_BASE}/api/artisan/settings`, {
+          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, name, trade, zones })
