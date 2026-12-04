@@ -3,18 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Espace Privé BâtiSwift AI — Tableau de bord</title>
+  <title>Espace Privé BâtiSwift Pro — Poste de travail</title>
 
   <!-- Favicons BâtiSwift -->
   <link rel="icon" href="../assets/favicon.ico" type="image/x-icon" />
-  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="96x96" href="../assets/favicon-96x96.png" />
   <link rel="icon" type="image/svg+xml" href="../assets/favicon-v2.svg" />
-  
+
   <!-- Stylesheets -->
   <link rel="stylesheet" href="../icons.css">
   <link rel="stylesheet" href="css/bs-private-icons.css">
   <link rel="stylesheet" href="css/ai-layout.css">
   <link rel="stylesheet" href="css/ai-modules.css">
+  <link rel="stylesheet" href="css/ai-workspace.css">
+  <link rel="stylesheet" href="css/pro-agent.css">
   <script>
     (function () {
       try {
@@ -29,22 +31,48 @@
 <body class="theme-artisan">
 
   <!-- ─── SIDEBAR GAUCHE ─────────────────────────────────────── -->
-  <aside class="ai-sidebar">
+  <div class="ai-overlay" id="ai-overlay"></div>
+  <aside class="ai-sidebar" id="ai-sidebar">
     <div class="ai-sidebar-header">
-      <a href="index.html" class="ai-sidebar-logo">
+      <a href="index.html#dashboard" class="ai-sidebar-logo">
         <span>BâtiSwift</span>
-        <span class="badge-ai">AI</span>
+        <span class="badge-ai">PRO</span>
       </a>
     </div>
 
-    <nav class="ai-sidebar-nav">
-      <div class="ai-nav-category">Général</div>
-      <a href="index.html" class="ai-nav-item active">
+    <nav class="ai-sidebar-nav" aria-label="Navigation BâtiSwift Pro">
+      <div class="ai-nav-category">Poste de travail Pro</div>
+      <a href="#dashboard" data-pro-nav="dashboard" class="ai-nav-item active">
         <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#ic-grid"/></svg>
-        <span>Tableau de bord</span>
+        <span>Accueil & Tableau de bord</span>
+      </a>
+      <a href="#agent" data-pro-nav="agent" class="ai-nav-item">
+        <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#ic-lightning"/></svg>
+        <span>Agent IA Central</span>
+      </a>
+      <a href="#tasks" data-pro-nav="tasks" class="ai-nav-item">
+        <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#ic-check"/></svg>
+        <span>Tâches & activités</span>
+        <span class="module-pill pill-inactive" id="nav-tasks-count" hidden>0</span>
+      </a>
+      <a href="#documents" data-pro-nav="documents" class="ai-nav-item">
+        <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#ic-document"/></svg>
+        <span>Documents</span>
+      </a>
+      <a href="#marketplace" data-pro-nav="marketplace" class="ai-nav-item">
+        <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#ic-briefcase"/></svg>
+        <span>Recherche Marketplace</span>
+      </a>
+      <a href="#settings" data-pro-nav="settings" class="ai-nav-item">
+        <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#ic-shield"/></svg>
+        <span>Paramètres & Autonomie</span>
       </a>
 
-      <div class="ai-nav-category">Modules IA Spécialisés</div>
+      <div class="ai-nav-category">Compétences BTP</div>
+      <a href="#skills" data-pro-nav="skills" class="ai-nav-item">
+        <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#ic-grid"/></svg>
+        <span>Vue des 5 compétences</span>
+      </a>
       <a href="modules/qualification.html" class="ai-nav-item">
         <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#ic-document"/></svg>
         <span>Analyse Devis</span>
@@ -66,10 +94,18 @@
         <span>Relances & Planning</span>
       </a>
 
-      <div class="ai-nav-category">Navigation Externe</div>
-      <a href="../espace-artisan.html" class="ai-nav-item">
+      <div class="ai-nav-category">Plateforme BâtiSwift</div>
+      <a href="../marketplace.html" class="ai-nav-item">
         <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#ic-briefcase"/></svg>
         <span>Marketplace Leads</span>
+      </a>
+      <a href="../dashboard.html" class="ai-nav-item">
+        <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#ic-grid"/></svg>
+        <span>Espace Artisan</span>
+      </a>
+      <a href="../tarifs.html" class="ai-nav-item">
+        <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><use href="#ic-shield"/></svg>
+        <span>Tarifs & abonnements</span>
       </a>
     </nav>
 
@@ -78,7 +114,7 @@
         <div class="ai-user-avatar" id="ai-artisan-avatar">B</div>
         <div class="ai-user-info">
           <div class="ai-user-name" id="ai-artisan-name">Chargement...</div>
-          <div class="ai-user-badge">Compte Artisan Pro</div>
+          <div class="ai-user-badge" id="ai-user-badge-label">Compte Artisan</div>
         </div>
         <button onclick="AIAuth.logout()" title="Déconnexion" style="background:none;border:none;color:#8D8D99;cursor:pointer;">
           <svg class="bs-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-lock"/></svg>
@@ -91,15 +127,16 @@
   <div class="ai-main-wrapper">
     <header class="ai-topbar">
       <div class="ai-topbar-breadcrumb">
-        <span>BâtiSwift AI</span>
+        <button type="button" class="ai-menu-toggle" id="ai-menu-toggle" aria-label="Ouvrir le menu" aria-controls="ai-sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
+        <span>BâtiSwift Pro</span>
         <span>/</span>
-        <a href="index.html">Hub des Outils IA</a>
+        <span id="pro-breadcrumb-current">Tableau de bord</span>
       </div>
 
       <div class="ai-topbar-actions">
-        <a href="../espace-artisan.html" class="btn-marketplace">
-          <svg class="bs-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-arrow-left"/></svg>
-          Retour aux Opportunités Chantiers
+        <a href="../marketplace.html" class="btn-marketplace">
+          <svg class="bs-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-briefcase"/></svg>
+          Marketplace Leads
         </a>
       </div>
     </header>
@@ -109,14 +146,20 @@
 
       <!-- Hero Banner -->
       <section class="ai-hero">
-        <h1 class="ai-hero-title">
-          <svg class="bs-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-lightning"/></svg>
-          Espace Privé BâtiSwift AI
-        </h1>
-        <p class="ai-hero-desc">
-          Activez et configurez à la carte vos assistants d'intelligence artificielle dédiés aux métiers du BTP. 
-          Gagnez des heures précieuses sur l'administratif, le suivi de chantier et la rentabilité de vos opérations.
-        </p>
+        <div class="pro-hero-top">
+          <div>
+            <h1 class="ai-hero-title">
+              <svg class="bs-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-lightning"/></svg>
+              Environnement de travail BâtiSwift Pro
+            </h1>
+            <p class="ai-hero-desc">
+              Un agent IA central unique qui orchestre vos cinq compétences métier BTP, suit vos chantiers, prépare vos actions et préserve votre validation humaine.
+            </p>
+          </div>
+          <div class="pro-hero-actions">
+            <button type="button" class="pro-button" id="pro-quick-agent-btn">Ouvrir l'Agent IA</button>
+          </div>
+        </div>
 
         <div class="ai-stats-row">
           <div class="ai-stat-badge">
@@ -125,20 +168,267 @@
           </div>
           <div class="ai-stat-badge">
             <svg class="bs-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-shield"/></svg>
-            <span>Facturation individuelle Stripe & Sécurisée</span>
+            <span id="pro-mode-badge">Niveau d'autonomie : vérification...</span>
           </div>
         </div>
       </section>
 
-      <!-- Grille des modules -->
-      <section>
-        <h2 style="font-size:1.25rem;font-weight:700;margin-bottom:1.25rem;color:var(--bs-dark);">
-          Modules IA disponibles
+      <div id="pro-agent-access-message" class="pro-agent-notice" hidden></div>
+
+      <section id="pro-agent" class="pro-agent" aria-labelledby="pro-agent-title" hidden>
+        <div class="pro-workspace-tabs" role="tablist" aria-label="Rubriques BâtiSwift Pro">
+          <button type="button" role="tab" class="pro-tab-btn active" data-pro-tab="dashboard">Tableau de bord</button>
+          <button type="button" role="tab" class="pro-tab-btn" data-pro-tab="agent">Agent IA Central</button>
+          <button type="button" role="tab" class="pro-tab-btn" data-pro-tab="tasks">Tâches & activités</button>
+          <button type="button" role="tab" class="pro-tab-btn" data-pro-tab="documents">Documents</button>
+          <button type="button" role="tab" class="pro-tab-btn" data-pro-tab="marketplace">Marketplace</button>
+          <button type="button" role="tab" class="pro-tab-btn" data-pro-tab="skills">5 Compétences</button>
+          <button type="button" role="tab" class="pro-tab-btn" data-pro-tab="settings">Paramètres</button>
+        </div>
+
+        <!-- VUE 1 : TABLEAU DE BORD RÉEL -->
+        <div class="pro-tab-panel" id="pro-panel-dashboard" data-pro-panel="dashboard">
+          <div class="pro-panel-head">
+            <div>
+              <p class="pro-agent-eyebrow">Synthèse opérationnelle</p>
+              <h2>Tableau de bord BTP</h2>
+            </div>
+            <button type="button" class="pro-button pro-button-secondary" id="pro-dashboard-refresh">Actualiser</button>
+          </div>
+          <div id="pro-dashboard-kpis" class="ai-kpis"></div>
+          <div id="pro-dashboard-alerts" class="pro-alerts-grid"></div>
+          <div class="pro-dashboard-columns">
+            <section class="pro-agent-panel" aria-label="Tâches et activités récentes">
+              <div class="pro-subhead">
+                <h3>Tâches à traiter & validations</h3>
+                <a href="#tasks" data-pro-nav="tasks" class="pro-inline-link">Tout voir</a>
+              </div>
+              <div id="pro-dashboard-tasks"></div>
+            </section>
+            <section class="pro-agent-panel" aria-label="Chantiers et analyses récentes">
+              <div class="pro-subhead">
+                <h3>Chantiers & analyses récentes</h3>
+              </div>
+              <div id="pro-dashboard-activity"></div>
+            </section>
+          </div>
+          <section class="pro-agent-panel" style="margin-top:1rem" aria-label="Opportunités pertinentes">
+            <div class="pro-subhead">
+              <h3>Opportunités Marketplace pertinentes</h3>
+              <a href="#marketplace" data-pro-nav="marketplace" class="pro-inline-link">Rechercher</a>
+            </div>
+            <div id="pro-dashboard-opportunities" class="pro-opportunities-grid"></div>
+          </section>
+        </div>
+
+        <!-- VUE 2 : AGENT IA CENTRAL -->
+        <div class="pro-tab-panel" id="pro-panel-agent" data-pro-panel="agent" hidden>
+          <div class="pro-agent-heading">
+            <div>
+              <p class="pro-agent-eyebrow">Orchestrateur unique</p>
+              <h2 id="pro-agent-title">Agent Central BâtiSwift Pro</h2>
+              <p>Posez votre question, joignez un document ou ciblez un chantier : l'agent mobilise les compétences adaptées et soumet chaque action à votre confirmation.</p>
+            </div>
+          </div>
+
+          <section class="pro-agent-panel" aria-labelledby="pro-chat-title">
+            <h3 id="pro-chat-title">Conversation centrale</h3>
+            <div class="pro-conversation-controls">
+              <label for="pro-conversations">Conversations enregistrées</label>
+              <select id="pro-conversations"></select>
+              <button id="pro-conversation-new" class="pro-button pro-button-secondary" type="button">Nouvelle conversation</button>
+              <button id="pro-conversation-delete" class="pro-button pro-button-secondary" type="button">Supprimer</button>
+            </div>
+            <div id="pro-chat-history" class="pro-chat-history" aria-live="polite"></div>
+            <form id="pro-chat-form">
+              <div class="pro-chat-attachments">
+                <div>
+                  <label for="pro-chat-doc">Joindre un document extrait (facultatif)</label>
+                  <select id="pro-chat-doc"><option value="">Aucun document joint</option></select>
+                </div>
+                <div>
+                  <label for="pro-chat-site">Cibler un chantier (facultatif)</label>
+                  <select id="pro-chat-site"><option value="">Tous les chantiers</option></select>
+                </div>
+              </div>
+              <label for="pro-chat-input">Votre demande</label>
+              <textarea id="pro-chat-input" rows="3" maxlength="6000" required placeholder="Ex. Analyse ce devis et vérifie les écarts avec le chantier en cours, ou cherche des chantiers de plomberie à Lyon."></textarea>
+              <div class="pro-chat-submit-row">
+                <button id="pro-chat-send" class="pro-button" type="submit">Envoyer à l'agent</button>
+              </div>
+            </form>
+          </section>
+
+          <section id="pro-agent-results" class="pro-agent-results" aria-live="polite"></section>
+        </div>
+
+        <!-- VUE 3 : TÂCHES ET ACTIVITÉS -->
+        <div class="pro-tab-panel" id="pro-panel-tasks" data-pro-panel="tasks" hidden>
+          <div class="pro-panel-head">
+            <div>
+              <p class="pro-agent-eyebrow">Suivi opérationnel</p>
+              <h2>Tâches et activités</h2>
+            </div>
+          </div>
+          <div class="pro-agent-grid">
+            <section class="pro-agent-panel" aria-label="Créer une tâche">
+              <h3>Nouvelle tâche métier</h3>
+              <form id="pro-task-create-form" class="pro-search-form">
+                <label for="pro-task-title">Titre</label>
+                <input id="pro-task-title" maxlength="160" required placeholder="Ex. Vérifier devis salle de bain Dupont">
+                <label for="pro-task-desc">Description</label>
+                <textarea id="pro-task-desc" rows="3" maxlength="6000" required placeholder="Détails, contexte ou action à préparer..."></textarea>
+                <label for="pro-task-priority">Priorité</label>
+                <select id="pro-task-priority">
+                  <option value="normal">Normale</option>
+                  <option value="high">Haute</option>
+                  <option value="urgent">Urgente</option>
+                  <option value="low">Basse</option>
+                </select>
+                <label for="pro-task-due">Échéance (facultative)</label>
+                <input id="pro-task-due" type="date">
+                <label for="pro-task-status">Statut initial</label>
+                <select id="pro-task-status">
+                  <option value="planned">Planifiée (à faire)</option>
+                  <option value="pending_validation">En attente de validation</option>
+                  <option value="prepared">Préparée</option>
+                </select>
+                <button class="pro-button" type="submit">Créer la tâche</button>
+              </form>
+              <p id="pro-task-create-status" class="pro-skill-status" aria-live="polite"></p>
+            </section>
+            <section class="pro-agent-panel" aria-label="Liste des tâches">
+              <div class="pro-subhead">
+                <h3>Toutes vos tâches</h3>
+                <select id="pro-task-filter-status" aria-label="Filtrer par statut">
+                  <option value="">Tous les statuts</option>
+                  <option value="pending_validation">En attente de validation</option>
+                  <option value="proposed">Proposées</option>
+                  <option value="prepared">Préparées</option>
+                  <option value="planned">Planifiées</option>
+                  <option value="in_progress">En cours</option>
+                  <option value="completed">Terminées</option>
+                  <option value="canceled">Annulées</option>
+                </select>
+              </div>
+              <div id="pro-tasks-list" class="pro-tasks-list"></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- VUE 4 : DOCUMENTS -->
+        <div class="pro-tab-panel" id="pro-panel-documents" data-pro-panel="documents" hidden>
+          <section class="pro-agent-panel pro-document-panel" aria-labelledby="pro-documents-title">
+            <p class="pro-agent-eyebrow">Gestion documentaire sécurisée</p>
+            <h2 id="pro-documents-title">Documents professionnels</h2>
+            <p>Les originaux ne sont pas conservés : seul le texte extrait est enregistré dans votre compte. PDF texte, Word DOCX, Excel XLSX et TXT sont extraits sans IA. Les images et PDF scannés sont transmis au fournisseur IA configuré et consomment le quota horaire.</p>
+            <form id="pro-document-form" class="pro-document-form">
+              <label for="pro-document-title">Titre (facultatif)</label>
+              <input id="pro-document-title" maxlength="150" placeholder="Devis rénovation cuisine">
+              <label for="pro-document-site">Associer à un chantier (facultatif)</label>
+              <select id="pro-document-site"><option value="">Aucun chantier associé</option></select>
+              <label for="pro-document-file">Fichier PDF, DOCX, XLSX, TXT ou image</label>
+              <input id="pro-document-file" type="file" accept=".pdf,.docx,.xlsx,.txt,.jpg,.jpeg,.png,.webp" required>
+              <button id="pro-document-upload" class="pro-button" type="submit">Importer et extraire</button>
+            </form>
+            <div class="pro-document-controls">
+              <label for="pro-documents">Documents enregistrés</label>
+              <select id="pro-documents"><option value="">Aucun document</option></select>
+              <button id="pro-document-ask-agent" class="pro-button pro-button-secondary" type="button" disabled>Analyser avec l'agent</button>
+              <button id="pro-document-delete" class="pro-button pro-button-secondary" type="button" disabled>Supprimer</button>
+            </div>
+            <p id="pro-document-status" class="pro-skill-status" aria-live="polite"></p>
+            <pre id="pro-document-text" class="pro-document-text" hidden></pre>
+          </section>
+        </div>
+
+        <!-- VUE 5 : MARKETPLACE -->
+        <div class="pro-tab-panel" id="pro-panel-marketplace" data-pro-panel="marketplace" hidden>
+          <section class="pro-agent-panel" aria-labelledby="pro-search-title">
+            <p class="pro-agent-eyebrow">Source unique Marketplace</p>
+            <h2 id="pro-search-title">Recherche d'opportunités sans coût IA</h2>
+            <p class="pro-muted-desc">Les filtres et préférences ci-dessous sont appliqués de façon déterministe sur le Marketplace existant. Les coordonnées restent protégées jusqu'à confirmation d'achat dans la Marketplace.</p>
+            <div class="pro-agent-grid" style="margin-top:1rem">
+              <form id="pro-search-form" class="pro-search-form">
+                <label for="pro-search-trade">Métier ou type de travaux</label>
+                <input id="pro-search-trade" maxlength="100" placeholder="Plomberie">
+                <label for="pro-search-city">Ville</label>
+                <input id="pro-search-city" maxlength="100" placeholder="Lyon">
+                <label for="pro-search-radius">Rayon (km)</label>
+                <input id="pro-search-radius" type="number" min="1" max="300" value="30">
+                <label for="pro-search-budget">Budget minimum (€)</label>
+                <input id="pro-search-budget" type="number" min="0" step="1">
+                <button class="pro-button" type="submit">Rechercher sans IA</button>
+              </form>
+              <div>
+                <form id="pro-preference-form" class="pro-preference-form" style="margin-top:0;padding-top:0;border-top:0">
+                  <label for="pro-preference-name">Enregistrer cette recherche</label>
+                  <input id="pro-preference-name" maxlength="100" placeholder="Mes chantiers à Lyon">
+                  <button class="pro-button pro-button-secondary" type="submit">Enregistrer la préférence</button>
+                </form>
+                <div class="pro-preference-controls">
+                  <label for="pro-preferences">Recherches enregistrées</label>
+                  <select id="pro-preferences"><option value="">Aucune préférence</option></select>
+                  <button id="pro-preference-delete" class="pro-button pro-button-secondary" type="button" disabled>Supprimer</button>
+                </div>
+              </div>
+            </div>
+            <div id="pro-marketplace-results" class="pro-agent-results"></div>
+          </section>
+        </div>
+
+        <!-- VUE 6 : PARAMÈTRES & AUTONOMIE -->
+        <div class="pro-tab-panel" id="pro-panel-settings" data-pro-panel="settings" hidden>
+          <div class="pro-agent-grid">
+            <section class="pro-agent-panel" aria-label="Autonomie et validations">
+              <p class="pro-agent-eyebrow">Sécurité & Contrôle</p>
+              <h2>Niveau d'autonomie de l'agent</h2>
+              <form id="pro-autonomy-form" class="pro-autonomy-form" style="margin-top:.5rem;padding-top:0;border-top:0">
+                <label for="pro-autonomy-level">Mode de fonctionnement</label>
+                <select id="pro-autonomy-level">
+                  <option value="observer">Observer — Lire, analyser et recommander uniquement</option>
+                  <option value="prepare">Préparer — Préparer documents, tâches et propositions</option>
+                  <option value="authorize">Agir sous autorisation — Enchaîner les étapes autorisées après validation</option>
+                  <option value="supervised">Supervisé — Répondre à la demande explicite</option>
+                  <option value="assisted">Assisté — Proposer des chaînes de compétences</option>
+                </select>
+                <p id="pro-autonomy-status" class="pro-agent-notice" aria-live="polite">Chaque opération métier reste soumise à votre action explicite.</p>
+                <button id="pro-autonomy-save" class="pro-button" type="submit">Enregistrer les paramètres</button>
+              </form>
+            </section>
+            <section class="pro-agent-panel" aria-label="Secteur et règles de validation">
+              <h3>Secteur d'activité & règles impératives</h3>
+              <label for="pro-sector-select">Secteur métier</label>
+              <select id="pro-sector-select" disabled>
+                <option value="btp" selected>BTP & Construction (Actif au lancement)</option>
+                <option value="energie" disabled>Énergie & Transition (Extension future)</option>
+                <option value="industrie" disabled>Industrie & Maintenance (Extension future)</option>
+              </select>
+              <div class="ai-note-muted" style="margin-top:1rem">
+                <strong>Validations humaines obligatoires (jamais automatisées) :</strong>
+                <ul class="ai-list" style="margin-top:.4rem">
+                  <li>Achat d'un lead sur le Marketplace</li>
+                  <li>Paiement ou engagement de dépense</li>
+                  <li>Envoi d'un devis, d'un avenant ou d'une relance client</li>
+                  <li>Toute écriture externe ou engagement commercial</li>
+                </ul>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <p class="pro-agent-footnote">Les préférences et données sont isolées par compte artisan. Les coordonnées client du Marketplace restent masquées ; les achats se confirment uniquement dans la Marketplace existante.</p>
+      </section>
+
+      <!-- Grille des 5 compétences / modules -->
+      <section id="pro-skills-section">
+        <h2 style="font-size:1.25rem;font-weight:700;margin-bottom:1.25rem;color:var(--bs-text);">
+          Les 5 compétences métier BTP
         </h2>
         <div class="ai-modules-grid" id="ai-modules-container">
           <!-- Injecté dynamiquement par ai-dashboard.js -->
           <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--bs-text-muted);">
-            Chargement sécurisé des modules de votre compte...
+            Chargement sécurisé des compétences de votre compte...
           </div>
         </div>
       </section>
@@ -151,6 +441,6 @@
   <script src="js/ai-api.js"></script>
   <script src="js/ai-auth.js"></script>
   <script src="js/ai-dashboard.js"></script>
+  <script src="js/pro-agent.js"></script>
 </body>
 </html>
-

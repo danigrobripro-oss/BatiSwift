@@ -8,3 +8,4 @@ instance/
 venv/
 .DS_Store
 scratch/
+dist/

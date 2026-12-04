@@ -7,8 +7,7 @@
 
   <!-- ─── FAVICON ─── -->
   <link rel="icon" href="/assets/favicon.ico" type="image/x-icon" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png" />
-  <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png" />
 <link rel="icon" type="image/svg+xml" href="/assets/favicon-v2.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
   <link rel="manifest" href="/assets/site.webmanifest" />
@@ -232,13 +231,22 @@
 <script>
 document.addEventListener('DOMContentLoaded', async function() {
 
+  function getSafeRedirect() {
+    var raw = new URLSearchParams(window.location.search).get('redirect');
+    if (!raw || typeof raw !== 'string') return null;
+    if (!raw.startsWith('/') || raw.startsWith('//') || raw.indexOf(':') !== -1) return null;
+    return raw;
+  }
+
+  var safeRedirect = getSafeRedirect();
+
   // Affiche message si session expirée
   if (new URLSearchParams(window.location.search).get('expired')) {
     document.getElementById('alert-expired').style.display = 'flex';
   }
 
-  // Redirige si déjà connecté selon le rôle
-  await Session.redirectIfAuth();
+  // Redirige si déjà connecté selon le rôle (ou la cible interne demandée)
+  await Session.redirectIfAuth(safeRedirect);
 
   // Toggle mot de passe
   document.getElementById('toggle-pw').addEventListener('click', function() {
@@ -269,7 +277,7 @@ document.addEventListener('DOMContentLoaded', async function() {
       toast('Connexion réussie !', 'success');
 
       var user = data.artisan;
-      var redirect = new URLSearchParams(window.location.search).get('redirect');
+      var redirect = getSafeRedirect();
 
       if (redirect) {
         // Redirection explicite (ex: depuis une page protégée)

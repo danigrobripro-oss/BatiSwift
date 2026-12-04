@@ -120,6 +120,52 @@
 
     }
 
+    .pro-integrated-offer {
+
+      max-width: 1000px;
+
+      margin: 0 auto 2rem;
+
+      padding: 2rem 2.5rem;
+
+      border: 1px solid var(--color-purple-primary);
+
+      border-radius: var(--radius-xl);
+
+      background: linear-gradient(135deg, #FFFFFF 0%, #F8F4FF 100%);
+
+      box-shadow: 0 12px 36px rgba(113,56,213,0.08);
+
+    }
+
+    .pro-integrated-offer h2 {
+
+      margin: 0 0 0.6rem;
+
+      color: var(--color-purple-primary);
+
+    }
+
+    .pro-integrated-offer p {
+
+      max-width: 760px;
+
+      line-height: 1.65;
+
+    }
+
+    .pro-integrated-offer-status {
+
+      font-weight: 600;
+
+    }
+
+    .pro-integrated-offer .plan-cta {
+
+      max-width: 360px;
+
+    }
+
     .pricing-column {
 
       background: var(--blanc);
@@ -554,6 +600,12 @@
 
       }
 
+      .pro-integrated-offer {
+
+        padding: 1.5rem 1.25rem;
+
+      }
+
       .pricing-column {
 
         padding: 1.8rem 1.4rem;
@@ -780,6 +832,29 @@
 
 <div class="container">
 
+  <section class="pro-integrated-offer" aria-labelledby="pro-integrated-title">
+
+    <h2 id="pro-integrated-title">BâtiSwift Pro intégré</h2>
+
+    <p>
+      Cette nouvelle formule est distincte de l'offre historique et des abonnements individuels aux cinq modules IA.
+      Son tarif et ses droits commerciaux restent à valider ; aucun ancien tarif ni droit n'est repris automatiquement.
+    </p>
+
+    <p id="pro-integrated-offer-status" class="pro-integrated-offer-status" role="status">
+      Connectez-vous pour vérifier la disponibilité de cette offre.
+    </p>
+
+    <div class="plan-cta">
+
+      <button id="btn-subscribe-integrated" class="btn btn-primary btn-block btn-lg" disabled>
+        Vérification de l'offre...
+      </button>
+
+    </div>
+
+  </section>
+
   <div class="pricing-grid">
 
 
@@ -790,11 +865,11 @@
 
       <div class="popular-badge">⭐ Le plus populaire</div>
 
-      <div class="plan-name"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-ia-robot"/></svg> BatiSwift Pro — Offre professionnelle</div>
+      <div class="plan-name"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-ia-robot"/></svg> Offre Pro historique</div>
 
       <div class="plan-price">19€ <small>/ mois</small></div>
 
-      <p class="plan-desc">Cette formule regroupe les fonctionnalités d'assistance et de suivi présentées ci-dessous. Consultez leur disponibilité et les conditions avant activation.</p>
+      <p class="plan-desc">Offre existante à 19 €/mois. Elle conserve ses droits actuels et ne vaut pas souscription à la nouvelle formule BâtiSwift Pro intégré.</p>
 
 
 
@@ -812,7 +887,7 @@
 
           <li><span class="feature-icon check" aria-hidden="true"><svg class="bs-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-check"/></svg></span> Traduction de l'interface du site</li>
 
-          <li><span class="feature-icon check" aria-hidden="true"><svg class="bs-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-check"/></svg></span> Catalogue des leads géolocalisés (coordonnées incluses)</li>
+          <li><span class="feature-icon check" aria-hidden="true"><svg class="bs-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-check"/></svg></span> Catalogue de leads géolocalisés ; coordonnées protégées avant achat</li>
 
           <li><span class="feature-icon star" aria-hidden="true"><svg class="bs-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-lightning"/></svg></span> Fonction Instant-Reply (disponibilité à confirmer)</li>
 
@@ -836,7 +911,7 @@
 
         <button id="btn-subscribe" class="btn btn-gold btn-block btn-lg">
 
-          Souscrire à l'offre Pro
+          Souscrire à l'offre historique
 
         </button>
 
@@ -1185,9 +1260,22 @@ document.addEventListener('DOMContentLoaded', function() {
         window.location.href = '/connexion.html?redirect=' + encodeURIComponent('/tarifs.html');
 
         return;
-
       }
 
+      try {
+        var proStatus = await API.get('/api/pro/v1/status');
+        if (proStatus && proStatus.access === true) {
+          window.location.href = '/app-ai/index.html';
+          return;
+        }
+        if (proStatus && proStatus.legacy_plan_access === true) {
+          window.location.href = '/dashboard.html';
+          return;
+        }
+      } catch(err) {
+        toast('Impossible de vérifier votre abonnement : ' + err.message, 'danger');
+        return;
+      }
 
 
       btnSubscribe.disabled = true;
@@ -1218,22 +1306,153 @@ document.addEventListener('DOMContentLoaded', function() {
 
   }
 
+  var integratedButton = document.getElementById('btn-subscribe-integrated');
+  var integratedStatus = document.getElementById('pro-integrated-offer-status');
 
+  function setIntegratedOfferState(status) {
+    if (!integratedButton || !integratedStatus) return;
+    if (status.access) {
+      integratedStatus.textContent = 'Votre abonnement BâtiSwift Pro intégré est actif.';
+      integratedButton.disabled = false;
+      integratedButton.textContent = 'Accéder à BâtiSwift Pro';
+    } else if (status.legacy_plan_access) {
+      integratedStatus.textContent = 'Votre offre historique est active. Sa transition vers la nouvelle formule doit être définie avant toute nouvelle facturation.';
+      integratedButton.disabled = true;
+      integratedButton.textContent = 'Transition à définir';
+    } else if (status.checkout_available) {
+      integratedStatus.textContent = 'Le tarif dédié est configuré. La souscription sera activée uniquement après confirmation serveur du paiement.';
+      integratedButton.disabled = false;
+      integratedButton.textContent = 'Souscrire à BâtiSwift Pro';
+    } else {
+      integratedStatus.textContent = 'Souscription indisponible : le tarif et les droits de la nouvelle offre doivent être validés et configurés.';
+      integratedButton.disabled = true;
+      integratedButton.textContent = 'Offre en préparation';
+    }
+  }
+
+  async function refreshIntegratedOffer() {
+    if (!integratedButton || !integratedStatus) return;
+    if (!Session.getToken()) {
+      integratedStatus.textContent = 'Connectez-vous pour vérifier votre accès et la disponibilité de cette offre.';
+      integratedButton.disabled = false;
+      integratedButton.textContent = 'Se connecter pour vérifier';
+      return;
+    }
+    try {
+      var status = await API.get('/api/pro/v1/status');
+      setIntegratedOfferState(status);
+    } catch (error) {
+      integratedStatus.textContent = 'Impossible de vérifier l’offre. Réessayez avant toute souscription.';
+      integratedButton.disabled = true;
+      integratedButton.textContent = 'Vérification indisponible';
+    }
+  }
+
+  if (integratedButton) {
+    integratedButton.addEventListener('click', async function() {
+      var user = await Session.verify();
+      if (!user) {
+        window.location.href = '/connexion.html?redirect=' + encodeURIComponent('/tarifs.html');
+        return;
+      }
+
+      integratedButton.disabled = true;
+      try {
+        var status = await API.get('/api/pro/v1/status');
+        setIntegratedOfferState(status);
+        if (status.access) {
+          window.location.href = '/app-ai/index.html';
+          return;
+        }
+        if (status.legacy_plan_access) {
+          toast('La transition depuis l’offre historique doit être définie avant toute nouvelle facturation.', 'warning');
+          return;
+        }
+        if (!status.checkout_available) {
+          toast('Le tarif dédié de BâtiSwift Pro n’est pas encore validé et configuré.', 'warning');
+          return;
+        }
+
+        integratedButton.textContent = 'Création de la souscription...';
+        var data = await API.post('/api/pro/v1/checkout');
+        if (!data || !data.checkout_url) {
+          throw new Error('Le serveur n’a pas retourné d’URL de souscription.');
+        }
+        window.location.href = data.checkout_url;
+      } catch (error) {
+        toast('Erreur : ' + error.message, 'danger');
+        await refreshIntegratedOffer();
+      }
+    });
+  }
+
+  refreshIntegratedOffer();
+
+  async function confirmCheckoutResult(sessionId, isLegacy) {
+    var user = await Session.verify();
+    if (!user) {
+      var returnPath = window.location.pathname + window.location.search;
+      window.location.href = '/connexion.html?redirect=' + encodeURIComponent(returnPath);
+      return;
+    }
+
+    for (var attempt = 0; attempt < 10; attempt += 1) {
+      try {
+        var status;
+        if (isLegacy) {
+          status = await API.get('/api/pro/v1/status');
+          if (status.legacy_plan_access === true) {
+            toast('Votre offre historique a été activée et vérifiée côté serveur.', 'success', 6000);
+            clearCheckoutParams();
+            return;
+          }
+        } else {
+          status = await API.get('/api/pro/v1/checkout/' + encodeURIComponent(sessionId));
+          if (status.access === true) {
+            toast('Votre abonnement BâtiSwift Pro a été activé après confirmation serveur.', 'success', 6000);
+            clearCheckoutParams();
+            await refreshIntegratedOffer();
+            return;
+          }
+          if (status.status === 'expired' || status.status === 'canceled') {
+            toast('La session de souscription a expiré ou a été annulée. Aucun accès n’a été activé.', 'warning', 6000);
+            clearCheckoutParams();
+            await refreshIntegratedOffer();
+            return;
+          }
+        }
+      } catch (error) {
+        if (attempt === 9) {
+          toast('La confirmation du paiement est encore en cours. Ne relancez pas le paiement ; actualisez cette page plus tard.', 'warning', 7000);
+          return;
+        }
+      }
+      await new Promise(function(resolve) { window.setTimeout(resolve, 2000); });
+    }
+
+    toast('La confirmation serveur est en cours. Ne relancez pas le paiement ; actualisez cette page plus tard.', 'warning', 7000);
+  }
+
+  function clearCheckoutParams() {
+    if (!window.history || !window.history.replaceState) return;
+    var url = new URL(window.location.href);
+    url.searchParams.delete('pro_checkout_session');
+    url.searchParams.delete('legacy_checkout_session');
+    url.searchParams.delete('pro_checkout');
+    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+  }
 
   // ─── TOAST DE CONFIRMATION DE PAIEMENT ───────────────────
 
   var urlParams = new URLSearchParams(window.location.search);
 
-  if (urlParams.get('session_id')) {
-
-    toast('<svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-check"/></svg> Paiement validé ! Votre abonnement est actif.', 'success', 6000);
-
-    if (window.history && window.history.replaceState) {
-
-      window.history.replaceState({}, document.title, window.location.pathname);
-
-    }
-
+  if (urlParams.get('pro_checkout_session')) {
+    confirmCheckoutResult(urlParams.get('pro_checkout_session'), false);
+  } else if (urlParams.get('legacy_checkout_session')) {
+    confirmCheckoutResult(urlParams.get('legacy_checkout_session'), true);
+  } else if (urlParams.get('pro_checkout') === 'canceled') {
+    toast('Souscription annulée. Aucun changement de droits n’a été effectué.', 'warning', 6000);
+    clearCheckoutParams();
   }
 
 

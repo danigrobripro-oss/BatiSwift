@@ -14,6 +14,7 @@
  */
 
 var Session = {
+  proStateVerified: false,
 
   getToken: function() {
     return localStorage.getItem(CONFIG.TOKEN_KEY) || null;
@@ -82,6 +83,7 @@ var Session = {
   save: function(token, artisan) {
     localStorage.setItem(CONFIG.TOKEN_KEY, token);
     localStorage.setItem(CONFIG.USER_KEY, JSON.stringify(artisan));
+    this.proStateVerified = !!(artisan && typeof artisan.is_pro === 'boolean');
     // Nettoyer le contexte sauvegardé si c'est un compte client
     if (artisan && artisan.role === 'client') {
       localStorage.removeItem(CONFIG.CONTEXT_KEY);
@@ -89,6 +91,7 @@ var Session = {
   },
 
   clear: function() {
+    this.proStateVerified = false;
     localStorage.removeItem(CONFIG.TOKEN_KEY);
     localStorage.removeItem(CONFIG.USER_KEY);
     localStorage.removeItem(CONFIG.CONTEXT_KEY);
@@ -117,6 +120,44 @@ var Session = {
       }
       this.clear(); return null;
     } catch(e) { this.clear(); return null; }
+  },
+
+  refreshProAccess: async function() {
+    this.proStateVerified = false;
+    var token = this.getToken();
+    if (!token || !this.isLoggedIn()) return false;
+    try {
+      var response = await fetch(CONFIG.API_URL + '/api/pro/v1/status', {
+        headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + token },
+        cache: 'no-store',
+        redirect: 'manual'
+      });
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          var deniedUser = this.getUser();
+          if (deniedUser) {
+            deniedUser.pro_agent_access = false;
+            localStorage.setItem(CONFIG.USER_KEY, JSON.stringify(deniedUser));
+          }
+          this.proStateVerified = true;
+          return false;
+        }
+        throw new Error('Vérification de l’accès Pro impossible (' + response.status + ').');
+      }
+      var data = await response.json();
+      var user = this.getUser();
+      if (!user || typeof data.access !== 'boolean') {
+        throw new Error('Réponse de vérification Pro invalide.');
+      }
+      user.pro_agent_access = data.access;
+      user.is_pro = data.legacy_plan_access === true;
+      localStorage.setItem(CONFIG.USER_KEY, JSON.stringify(user));
+      this.proStateVerified = true;
+      return data.access;
+    } catch (error) {
+      console.warn('BatiSwift: état de l’accès Pro non vérifié.', error);
+      return false;
+    }
   },
 
   /** Pages privées : redirige vers connexion si non connecté */
@@ -260,6 +301,12 @@ var Session = {
       } else {
         el.style.display = 'none';
       }
+    });
+
+    document.querySelectorAll('[data-pro-only]').forEach(function(el) {
+      var hasPro = isAuth && ctx === 'artisan' && Session.proStateVerified &&
+        user && (user.pro_agent_access === true || user.is_pro === true);
+      el.style.display = hasPro ? '' : 'none';
     });
 
     // Bouton de bascule de contexte — visible pour artisan et mixte

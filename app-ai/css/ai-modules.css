@@ -292,3 +292,13 @@
   font-size: 0.85rem;
   color: #5A5A66;
 }
+
+@media (max-width: 640px) {
+  .ai-modules-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ai-module-card {
+    min-width: 0;
+  }
+}

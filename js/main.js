@@ -66,6 +66,9 @@ async function initLayout() {
     await loadComponent('header-container', headerFile);
     document.dispatchEvent(new Event('header:loaded'));
   }
+  if (document.querySelector('[data-pro-only]')) {
+    await Session.refreshProAccess();
+  }
   Session.updateNav();
   highlightActiveNav();
   await loadComponent('footer-container', isMinimal ? '/footer-minimal.html' : '/footer.html');

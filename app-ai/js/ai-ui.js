@@ -116,11 +116,33 @@ const AIUI = (() => {
     return h('div', { class: 'ai-pagehead' }, h('h1', { text: title }), subtitle ? h('p', { text: subtitle }) : null);
   }
 
+  function initMobileSidebar() {
+    const toggle = document.getElementById('ai-menu-toggle');
+    const sidebar = document.getElementById('ai-sidebar');
+    const overlay = document.getElementById('ai-overlay');
+    if (!toggle || !sidebar || !overlay || toggle.dataset.bound === '1') return;
+    toggle.dataset.bound = '1';
+    const close = () => {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    };
+    toggle.addEventListener('click', () => {
+      const opening = !sidebar.classList.contains('open');
+      sidebar.classList.toggle('open', opening);
+      overlay.classList.toggle('open', opening);
+      toggle.setAttribute('aria-expanded', String(opening));
+    });
+    overlay.addEventListener('click', close);
+    sidebar.querySelectorAll('a').forEach((link) => link.addEventListener('click', close));
+  }
+
   /**
    * Amorce un module : l'accès est décidé par le SERVEUR (/api/ai/<module>/status).
    * 403 « abonnement requis » → paywall (prix lu depuis l'API) ; autre erreur → message d'erreur + réessayer.
    */
   async function bootModule({ id, render }) {
+    initMobileSidebar();
     if (!AIAuth.init()) return;
     const container = document.getElementById('module-content');
     try {
@@ -131,7 +153,12 @@ const AIUI = (() => {
       return;
     }
     container.replaceChildren();
-    try { await render(container); } catch (e) { if (!(e && e.redirecting)) AIApi.renderError(container, e); }
+    try {
+      await render(container);
+      document.dispatchEvent(new CustomEvent('ai:module-rendered', { detail: { id, container } }));
+    } catch (e) {
+      if (!(e && e.redirecting)) AIApi.renderError(container, e);
+    }
   }
 
   async function renderPaywall(container, id) {

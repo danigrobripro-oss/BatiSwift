@@ -307,7 +307,26 @@ function openRequestedLead(){
   if(autoOpened)return;
   autoOpened=true;
   const id=Number(new URLSearchParams(window.location.search).get('lead'));
-  if(id&&leads.some(l=>Number(l.id)===id))openModal(id);
+  if(!id)return;
+  if(leads.some(l=>Number(l.id)===id)){openModal(id);return}
+  api('/api/pro/v1/marketplace/leads/'+encodeURIComponent(id)).then(d=>{
+    const item=d&&d.lead;
+    if(!item)throw new Error('Cette opportunité n’est plus disponible.');
+    leads.unshift({
+      id:item.id,
+      type_travaux:item.trade,
+      client_ville:item.city,
+      description:'',
+      project_category:item.project_type,
+      budget_estime:item.budget_estimate,
+      price_eur:item.price_eur,
+      demande_type:'generale'
+    });
+    openModal(item.id);
+  }).catch(error=>{
+    console.warn('[Marketplace] Impossible d’ouvrir l’opportunité demandée :',error.message);
+    notify(error.message,'warning');
+  });
 }
 
 function openModal(id){
