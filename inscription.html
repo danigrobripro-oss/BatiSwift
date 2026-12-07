@@ -15,19 +15,19 @@
 
 <!-- Open Graph / Réseaux Sociaux -->
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://batiswift.onrender.com/inscription.html">
+<meta property="og:url" content="https://batiswift.com/inscription.html">
 <meta property="og:title" content="Inscription — BâtiSwift">
 <meta property="og:description" content="Créez votre compte BâtiSwift — inscription artisan ou client pour accéder à la plateforme de mise en relation BTP.">
-<meta property="og:image" content="https://batiswift.onrender.com/assets/og-image.png">
+<meta property="og:image" content="https://batiswift.com/assets/og-image.png">
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:url" content="https://batiswift.onrender.com/inscription.html">
+<meta name="twitter:url" content="https://batiswift.com/inscription.html">
 <meta name="twitter:title" content="Inscription — BâtiSwift">
 <meta name="twitter:description" content="Créez votre compte BâtiSwift — inscription artisan ou client pour accéder à la plateforme de mise en relation BTP.">
-<meta name="twitter:image" content="https://batiswift.onrender.com/assets/og-image.png">
+<meta name="twitter:image" content="https://batiswift.com/assets/og-image.png">
 
-<link rel="canonical" href="https://batiswift.onrender.com/inscription.html">
+<link rel="canonical" href="https://batiswift.com/inscription.html">
 
 
   <meta name="theme-color" content="#17131F" />
@@ -320,7 +320,7 @@
       <div class="form-row">
         <div class="form-group">
           <label class="form-label" for="password">Mot de passe <span class="req">*</span></label>
-          <input id="password" type="password" class="form-control" placeholder="Min. 6 caractères" required>
+          <input id="password" type="password" class="form-control" placeholder="12 caractères minimum" minlength="12" required autocomplete="new-password">
           <div id="pw-hint" class="pw-hint"></div>
         </div>
         <div class="form-group">
@@ -407,8 +407,8 @@ document.addEventListener('DOMContentLoaded', async function() {
       var el = document.getElementById('pw-hint');
       var v  = this.value;
       if (!v) { el.textContent = ''; return; }
-      var fort = v.length >= 8 && /[A-Z]/.test(v) && /[0-9]/.test(v);
-      var moyen = v.length >= 6;
+      var fort = v.length >= 12 && /[A-Z]/.test(v) && /[0-9]/.test(v);
+      var moyen = v.length >= 12;
       el.textContent = fort ? '🟢 Fort' : moyen ? '🟡 Moyen — ajoutez des chiffres/majuscules' : '🔴 Trop court';
       el.style.color = fort ? 'var(--success)' : moyen ? 'var(--warning)' : 'var(--danger)';
     });
@@ -430,7 +430,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     if (!document.getElementById('email').value.trim())     { if (typeof showAlert === 'function') showAlert(alertId, 'L\'e-mail est obligatoire.', 'danger'); return; }
     if (!document.getElementById('telephone').value.trim()) { if (typeof showAlert === 'function') showAlert(alertId, 'Le téléphone est obligatoire.', 'danger'); return; }
     if (!document.getElementById('ville').value.trim())     { if (typeof showAlert === 'function') showAlert(alertId, 'La ville est obligatoire.', 'danger'); return; }
-    if (pw.length < 6)  { if (typeof showAlert === 'function') showAlert(alertId, 'Le mot de passe doit contenir au moins 6 caractères.', 'danger'); return; }
+    if (pw.length < 12) { if (typeof showAlert === 'function') showAlert(alertId, 'Le mot de passe doit contenir au moins 12 caractères.', 'danger'); return; }
     if (pw !== pw2)     { if (typeof showAlert === 'function') showAlert(alertId, 'Les mots de passe ne correspondent pas.', 'danger'); return; }
 
     // Validations artisan

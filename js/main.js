@@ -41,12 +41,24 @@ async function loadComponent(containerId, filePath) {
     var resp = await fetch(filePath, { cache: 'no-cache' });
     if (!resp.ok) return;
     container.innerHTML = await resp.text();
-    // Exécute les <script> inline du composant
-    container.querySelectorAll('script').forEach(function(old) {
+    // Réactive les scripts inline et les scripts externes insérés via innerHTML.
+    for (const old of container.querySelectorAll('script')) {
       var s = document.createElement('script');
+      for (const attribute of old.attributes) {
+        s.setAttribute(attribute.name, attribute.value);
+      }
+      if (old.src) {
+        s.async = false;
+        await new Promise(function(resolve) {
+          s.onload = resolve;
+          s.onerror = resolve;
+          old.parentNode.replaceChild(s, old);
+        });
+        continue;
+      }
       s.textContent = old.textContent;
       old.parentNode.replaceChild(s, old);
-    });
+    }
   } catch(e) {
     console.warn('Impossible de charger ' + filePath, e);
   }

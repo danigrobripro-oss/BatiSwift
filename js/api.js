@@ -7,6 +7,8 @@
 // ─── FETCH DE BASE ───────────────────────────────────────────
 async function apiFetch(endpoint, options = {}, _retry = true) {
   const token = localStorage.getItem(CONFIG.TOKEN_KEY);
+  const method = String(options.method || 'GET').toUpperCase();
+  const retrySafe = ['GET', 'HEAD', 'OPTIONS'].includes(method);
   // Jeton anti-spam généré côté client (js/anti-spam.js, sessionStorage)
   const antiSpamToken = sessionStorage.getItem('batiswift_submit_token');
   const url   = CONFIG.API_URL + endpoint;
@@ -34,7 +36,7 @@ async function apiFetch(endpoint, options = {}, _retry = true) {
   } catch (e) {
     clearTimeout(timer);
     // Si première tentative et erreur réseau → retry unique après 3s
-    if (_retry) {
+    if (_retry && retrySafe) {
       await new Promise(r => setTimeout(r, 3000));
       return apiFetch(endpoint, options, false);
     }

@@ -27,6 +27,7 @@ RATE_LIMIT_MAX_REQUESTS = 3              # max 3 soumissions par minute par IP+f
 # En production : remplacer par Redis / PostgreSQL.
 _used_tokens = set()                      # tokens déjà utilisés (anti-replay)
 _token_meta = {}                          # token -> {"created_at": float, "ip": str}
+_token_lock = threading.Lock()
 _rate_records = defaultdict(deque)        # clé "ip:form_id" -> deque de timestamps
 _rate_lock = threading.Lock()
 
@@ -34,10 +35,11 @@ _rate_lock = threading.Lock()
 def _cleanup():
     now = time.time()
     # Tokens expirés
-    expired = [t for t, m in _token_meta.items() if now - m["created_at"] > TOKEN_TTL_SECONDS]
-    for t in expired:
-        _token_meta.pop(t, None)
-        _used_tokens.discard(t)
+    with _token_lock:
+        expired = [t for t, m in _token_meta.items() if now - m["created_at"] > TOKEN_TTL_SECONDS]
+        for t in expired:
+            _token_meta.pop(t, None)
+            _used_tokens.discard(t)
     # Rate limiting
     with _rate_lock:
         for key in list(_rate_records.keys()):
@@ -45,7 +47,9 @@ def _cleanup():
                 _rate_records[key].popleft()
             if not _rate_records[key]:
                 del _rate_records[key]
-    threading.Timer(30.0, _cleanup).start()
+    timer = threading.Timer(30.0, _cleanup)
+    timer.daemon = True
+    timer.start()
 
 _cleanup()
 
@@ -65,6 +69,33 @@ _FORM_ID_MAP = {
     "/api/artisan/login": "login",
     "/api/client/request": "client_request",
     "/api/resend-confirmation": "resend_confirmation",
+}
+
+_UNIMPLEMENTED_STUB_ENDPOINTS = {
+    "artisan_register",
+    "artisan_login",
+    "me",
+    "artisan_logout",
+    "update_profile",
+    "notifications",
+    "mark_notification_read",
+    "lead_notifications",
+    "update_settings",
+    "client_request",
+    "leads_available",
+    "artisan_leads",
+    "client_leads",
+    "resend_confirmation",
+    "add_tag",
+    "feedback",
+    "get_quote",
+    "relance",
+    "history",
+    "stats",
+    "dashboard_stats",
+    "create_payment_intent",
+    "stripe_status",
+    "stripe_connect",
 }
 
 def _extract_form_id():
@@ -105,14 +136,15 @@ def validate_antispam_token(f):
 
             now = time.time()
 
-            # 3. Anti-replay : token déjà utilisé
-            if token in _used_tokens:
-                return jsonify({"error": "Jeton déjà utilisé. Rafraîchissez la page."}), 400
+            if not isinstance(token, str) or not 12 <= len(token) <= 256:
+                return jsonify({"error": "Jeton de sécurité invalide."}), 400
 
-            # 4. Enregistrer le token (première utilisation accepte le token,
-            #    les suivantes seront rejetées par l'anti-replay ci-dessus)
-            _token_meta[token] = {"created_at": now, "ip": client_ip}
-            _used_tokens.add(token)
+            # Consommation atomique : une seule requête concurrente peut utiliser un token.
+            with _token_lock:
+                if token in _used_tokens:
+                    return jsonify({"error": "Jeton déjà utilisé. Rafraîchissez la page."}), 400
+                _token_meta[token] = {"created_at": now, "ip": client_ip}
+                _used_tokens.add(token)
 
         return f(*args, **kwargs)
     return decorated
@@ -122,6 +154,20 @@ def validate_antispam_token(f):
 def _before_request():
     g.start_time = time.time()
     g.client_ip = _get_client_ip()
+
+
+@app.after_request
+def _report_unimplemented_stubs(response):
+    # These compatibility routes are placeholders; never present their canned
+    # responses as completed business operations or real account data.
+    if request.endpoint in _UNIMPLEMENTED_STUB_ENDPOINTS and response.status_code < 300:
+        unavailable = jsonify({
+            "ok": False,
+            "error": "Backend métier non connecté : cette opération n'a pas été exécutée.",
+        })
+        unavailable.status_code = 501
+        return unavailable
+    return response
 
 # ==================== ROUTES EXISTANTES (stubs compatibles frontend) ====================
 # Ces routes existent pour que le frontend (api.js) ne casse pas.

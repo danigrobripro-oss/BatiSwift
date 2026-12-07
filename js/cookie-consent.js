@@ -81,7 +81,7 @@
       'transform:translateY(0)'
     ].join(';');
 
-    var audienceChecked = consent ? (consent.audience !== false) : false;
+    var audienceChecked = !!(consent && consent.audience === true);
 
     banner.innerHTML = [
       '<div style="font-weight:700;margin-bottom:8px;font-size:1rem;display:flex;align-items:center;gap:8px">',

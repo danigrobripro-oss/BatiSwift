@@ -6,4 +6,4 @@ Disallow: /parametres.html
 Disallow: /carte.html
 Disallow: /achats.html
 
-Sitemap: https://batiswift.onrender.com/sitemap.xml
+Sitemap: https://batiswift.com/sitemap.xml

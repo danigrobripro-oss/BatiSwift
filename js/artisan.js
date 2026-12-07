@@ -88,7 +88,12 @@ function refreshLeads() {
       toast(err.message || 'Impossible de charger les leads.', 'danger', 6000);
       return;
     }
-    availableLeads = Array.isArray(data.available) ? data.available : [];
+    const serverPrice = data.price_eur != null && Number.isFinite(Number(data.price_eur))
+      ? Number(data.price_eur)
+      : null;
+    availableLeads = Array.isArray(data.available)
+      ? data.available.map(lead => ({ ...lead, price_eur: serverPrice }))
+      : [];
     purchasedLeads = Array.isArray(data.purchased) ? data.purchased : [];
     try {
       renderAvailableLeads();
@@ -170,8 +175,8 @@ function leadCard(lead, withContact) {
   const tags   = (lead.tags || []).map(t => `<span class="badge badge-neutral">${esc(t)}</span>`).join('');
   const id     = Number(lead.id);
   const titre  = esc(capitalize(lead.type_travaux || 'Travaux'));
-  const ville  = esc(lead.client_ville || '—');
-  const desc   = esc(lead.description || 'Aucune description.');
+  const ville  = withContact ? esc(lead.client_ville || '—') : '';
+  const desc   = withContact ? esc(lead.description || 'Aucune description.') : '';
   const date   = esc(fmtDate(lead.date_creation));
   const demandeCiblee = lead.demande_type === 'directe'
     ? '<span class="badge badge-neutral">Demande adressée à vous</span>'
@@ -181,6 +186,12 @@ function leadCard(lead, withContact) {
     // Après achat : afficher toutes les infos
     const tel     = String(lead.client_telephone || '');
     const telHref = tel.replace(/[^\d+]/g, '');
+    const purchasedDetails = [];
+    if (lead.surface_estimee) purchasedDetails.push(`<span class="badge badge-neutral">${esc(lead.surface_estimee)} m²</span>`);
+    if (lead.budget_estime) purchasedDetails.push(`<span class="badge badge-neutral">${esc(lead.budget_estime)}€</span>`);
+    const purchasedDetailsBlock = purchasedDetails.length
+      ? `<div class="lead-card-meta">${purchasedDetails.join('')}</div>`
+      : '';
     const contactBlock = `
       <div class="lead-contact-box" style="background:var(--beige);padding:12px;border-radius:12px;margin:8px 0;">
         <p><strong><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-user"/></svg> Client :</strong> ${esc(lead.client_nom || 'Non renseigné')}</p>
@@ -195,14 +206,15 @@ function leadCard(lead, withContact) {
             <h4 class="lead-card-title">${emoji} ${titre}</h4>
             <div class="lead-card-meta">
               <span class="badge ${urg.class}">${urg.label}</span>
-              <span class="badge badge-neutral"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-location-pin"/></svg> ${ville}</span>
+              ${withContact ? `<span class="badge badge-neutral"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-location-pin"/></svg> ${ville}</span>` : ''}
               ${demandeCiblee}
               <span class="badge badge-success"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-check"/></svg> Acheté</span>
             </div>
           </div>
           <span class="lead-date"><small>${date}</small></span>
         </div>
-        <p class="lead-card-description">${desc}</p>
+        ${withContact ? `<p class="lead-card-description">${desc}</p>` : ''}
+        ${purchasedDetailsBlock}
         ${tags ? `<div class="lead-tags">${tags}</div>` : ''}
         ${contactBlock}
         <div class="lead-card-footer">
@@ -214,18 +226,12 @@ function leadCard(lead, withContact) {
     // Avant achat : masquer les informations sensibles
     const maskedContact = `
       <div class="lead-contact-box" style="background:var(--beige);padding:12px;border-radius:12px;margin:8px 0;">
-        <p><strong><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-user"/></svg> Client :</strong> Client vérifié #${String(id).padStart(4, '0')}</p>
-        <p><strong><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-phone"/></svg> Téléphone :</strong> 06 XX XX XX XX</p>
+        <p><strong><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-user"/></svg> Client :</strong> Coordonnées protégées</p>
+        <p><strong><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-phone"/></svg> Téléphone :</strong> Accessible après achat confirmé</p>
         <p style="color:var(--success);margin-top:6px;font-weight:500;">
-          <svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-lock"/></svg> Lead 100% vérifié par notre Agent IA. Numéro et adresse débloqués instantanément après validation du paiement sécurisé par Stripe.
+          <svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-lock"/></svg> Les coordonnées sont accessibles après confirmation du paiement par le serveur.
         </p>
       </div>`;
-
-    // Détails techniques (surface, budget) si disponibles
-    const details = [];
-    if (lead.surface_estimee) details.push(`<span class="badge badge-neutral"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-list"/></svg> ${esc(lead.surface_estimee)} m²</span>`);
-    if (lead.budget_estime)  details.push(`<span class="badge badge-neutral"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-money"/></svg> ${esc(lead.budget_estime)}€</span>`);
-    const detailsBlock = details.length ? `<div class="lead-card-meta" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">${details.join('')}</div>` : '';
 
     return `
       <article class="lead-card fade-in">
@@ -234,18 +240,16 @@ function leadCard(lead, withContact) {
             <h4 class="lead-card-title">${emoji} ${titre}</h4>
             <div class="lead-card-meta">
               <span class="badge ${urg.class}">${urg.label}</span>
-              <span class="badge badge-neutral"><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-location-pin"/></svg> ${ville}</span>
               ${demandeCiblee}
             </div>
           </div>
           <span class="lead-date"><small>${date}</small></span>
         </div>
-        <p class="lead-card-description">${desc}</p>
-        ${detailsBlock}
+        <p class="lead-card-description">Détails communiqués après l’achat.</p>
         ${maskedContact}
         <div class="lead-card-footer">
-          <span class="lead-price">10 €</span>
-          <button class="btn btn-gold btn-sm" data-buy="${id}">Acheter — 10€</button>
+          <span class="lead-price">${lead.price_eur ?? '—'} €</span>
+          <button class="btn btn-gold btn-sm" data-buy="${id}">Acheter — ${lead.price_eur ?? '—'}€</button>
         </div>
       </article>`;
   }
@@ -262,8 +266,8 @@ function openBuyModal(leadId) {
     const emoji = TRAVAUX_EMOJI[lead.type_travaux] || TRAVAUX_EMOJI.autre;
     info.innerHTML = `
       <p><strong>${emoji} ${esc(capitalize(lead.type_travaux))}</strong></p>
-      <p><svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-location-pin"/></svg> ${esc(lead.client_ville)}</p>
-      <p>${esc((lead.description || '').slice(0, 120))}${(lead.description || '').length > 120 ? '…' : ''}</p>`;
+      <p>${esc(URGENCE_LABEL[lead.urgence]?.label ? lead.urgence : 'Demande disponible')}</p>
+      <p>Les détails du chantier sont communiqués après confirmation de l’achat.</p>`;
   }
   openModal('modal-buy');
 }

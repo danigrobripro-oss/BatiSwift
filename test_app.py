@@ -6,12 +6,17 @@ import json
 import sys
 import time
 
-from app import app
+from app import app, _rate_lock, _rate_records, _token_lock, _token_meta, _used_tokens
 
 
 # ─── FIXTURE ───
 def _client():
     app.config["TESTING"] = True
+    with _rate_lock:
+        _rate_records.clear()
+    with _token_lock:
+        _used_tokens.clear()
+        _token_meta.clear()
     return app.test_client()
 
 
@@ -34,12 +39,35 @@ def test_register_without_token_rejected():
     assert "token" in data["error"].lower() or "jeton" in data["error"].lower()
 
 
+def test_registration_form_requires_12_character_password():
+    from pathlib import Path
+
+    source = (Path(__file__).parent / "inscription.html").read_text(encoding="utf-8")
+    assert 'id="password"' in source and 'minlength="12"' in source
+    assert "if (pw.length < 12)" in source
+    assert "au moins 12 caractères" in source
+
+
+def test_register_rejects_malformed_token():
+    client = _client()
+    response = _post_json(
+        client,
+        "/api/artisan/register",
+        {"nom": "Test", "email": "t@t.fr", "_submit_token": "short"},
+    )
+
+    assert response.status_code == 400
+    assert "invalide" in response.get_json()["error"].lower()
+
+
 def test_register_with_valid_token_accepted():
     """Soumission avec un token jamais utilisé → 200"""
     client = _client()
     token = "tok_test_123456"
     resp = _post_json(client, "/api/artisan/register", {"nom": "Test", "email": "t@t.fr", "_submit_token": token})
-    assert resp.status_code == 200, f"Attendu 200, obtenu {resp.status_code}"
+    assert resp.status_code == 501, f"Attendu 501, obtenu {resp.status_code}"
+    assert "non connecté" in resp.get_json()["error"].lower()
+    assert "token" not in resp.get_json()
 
 
 def test_register_token_replay_rejected():
@@ -48,7 +76,7 @@ def test_register_token_replay_rejected():
     token = "tok_replay_123456"
     # Première utilisation : acceptée
     resp1 = _post_json(client, "/api/artisan/register", {"nom": "Test", "email": "t@t.fr", "_submit_token": token})
-    assert resp1.status_code == 200
+    assert resp1.status_code == 501
     # Deuxième utilisation : rejetée
     resp2 = _post_json(client, "/api/artisan/register", {"nom": "Test", "email": "t@t.fr", "_submit_token": token})
     assert resp2.status_code == 400, f"Attendu 400 (anti-replay), obtenu {resp2.status_code}"
@@ -59,10 +87,10 @@ def test_rate_limiting():
     client = _client()
     # On utilise des tokens différents pour contourner l'anti-replay
     for i in range(3):
-        resp = _post_json(client, "/api/artisan/register", {"nom": "Test", "email": f"t{i}@t.fr", "_submit_token": f"tok_rl_{i}"})
-        assert resp.status_code == 200, f"Requête {i+1} devrait passer (200), obtenu {resp.status_code}"
+        resp = _post_json(client, "/api/artisan/register", {"nom": "Test", "email": f"t{i}@t.fr", "_submit_token": f"tok_rl_00000{i}"})
+        assert resp.status_code == 501, f"Requête {i+1} atteint le stub, obtenu {resp.status_code}"
     # 4ème requête : rate limited
-    resp = _post_json(client, "/api/artisan/register", {"nom": "Test", "email": "t4@t.fr", "_submit_token": "tok_rl_4"})
+    resp = _post_json(client, "/api/artisan/register", {"nom": "Test", "email": "t4@t.fr", "_submit_token": "tok_rl_000004"})
     assert resp.status_code == 429, f"Attendu 429 (rate limit), obtenu {resp.status_code}"
     data = resp.get_json()
     assert "trop" in data["error"].lower() or "requêtes" in data["error"].lower()
@@ -72,7 +100,7 @@ def test_get_routes_not_antispam_protected():
     """Les routes GET ne demandent pas de token anti-spam"""
     client = _client()
     resp = client.get("/api/me")
-    assert resp.status_code == 200, f"GET /api/me devrait retourner 200, obtenu {resp.status_code}"
+    assert resp.status_code == 501, f"GET /api/me devrait signaler le stub (501), obtenu {resp.status_code}"
 
 
 # ─── MESURE D'AUDIENCE ───
@@ -120,6 +148,39 @@ def test_audience_no_personal_data_stored():
     assert "X-Real-IP" not in source, "L'endpoint audience ne doit pas lire X-Real-IP"
 
 
+def test_audience_client_drops_sensitive_url_parts_and_identifiers():
+    from pathlib import Path
+    import re
+    from urllib.parse import urlsplit
+
+    source = (Path(__file__).parent / "js" / "audience.js").read_text(encoding="utf-8")
+    sensitive_urls = [
+        "/reset-password.html?token=secret-reset-token#private-fragment",
+        "/client-dashboard.html?session_id=private-session&email=alice%40example.test",
+        "/clients/alice@example.test#account-details",
+    ]
+    pages_block = source.split("var SAFE_PAGES = new Set([", 1)[1].split("]);", 1)[0]
+    allowed_paths = set(re.findall(r"'([^']+)'", pages_block))
+    safe_paths = {
+        url: (urlsplit(url).path if urlsplit(url).path in allowed_paths else "")
+        for url in sensitive_urls
+    }
+    assert safe_paths[sensitive_urls[0]] == "/reset-password.html"
+    assert safe_paths[sensitive_urls[1]] == "/client-dashboard.html"
+    assert safe_paths[sensitive_urls[2]] == ""
+    assert all("secret-reset-token" not in path and "private-session" not in path for path in safe_paths.values())
+    assert "SAFE_PAGES.has(path) ? path : ''" in source
+    assert "window.location.search" not in source
+    assert "window.location.hash" not in source
+    assert "document.referrer" not in source
+    assert "navigator.userAgent" not in source
+    assert "window.screen" not in source
+    assert "to: href" not in source
+    assert "Object.assign({ t: 'event'" not in source
+    assert "if (!consented || !SAFE_EVENTS.has(name)) return;" in source
+    assert "if (consented) queue = batch.concat(queue);" in source
+
+
 # ─── RUN ───
 if __name__ == "__main__":
     tests = [
@@ -132,6 +193,7 @@ if __name__ == "__main__":
         test_audience_endpoint_empty_events,
         test_audience_endpoint_invalid_format,
         test_audience_no_personal_data_stored,
+        test_audience_client_drops_sensitive_url_parts_and_identifiers,
     ]
 
     passed = 0

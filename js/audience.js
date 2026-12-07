@@ -11,11 +11,30 @@
   var ENDPOINT = '/api/audience';
   var BATCH_INTERVAL_MS = 30000;  // envoi par lots toutes les 30s
   var MAX_QUEUE = 50;
+  var SAFE_PAGES = new Set([
+    '/', '/index.html', '/404.html', '/achats.html', '/aide.html',
+    '/artisan.html', '/artisan-public.html', '/carte.html', '/carte-client.html',
+    '/cgu.html', '/cgv.html', '/client.html', '/client-dashboard.html',
+    '/connexion.html', '/dashboard.html', '/forgot-password.html',
+    '/inscription.html', '/leads.html', '/marketplace.html', '/mentions-legales.html',
+    '/parametres.html', '/politique-confidentialite.html', '/profil.html',
+    '/reset-password.html', '/stripe.html', '/tarifs.html', '/vitrine.html',
+    '/app-ai/index.html', '/app-ai/modules/achats.html',
+    '/app-ai/modules/chantier.html', '/app-ai/modules/coordination.html',
+    '/app-ai/modules/qualification.html', '/app-ai/modules/travaux-sup.html'
+  ]);
+  var SAFE_EVENTS = new Set(['click_cta', 'outbound_click']);
 
   var consented = false;
   var queue = [];
   var timer = null;
   var pageStartTime = Date.now();
+
+  function safePagePath() {
+    // Whitelist only known static pages; query, fragment and dynamic identifiers never pass.
+    var path = window.location.pathname;
+    return SAFE_PAGES.has(path) ? path : '';
+  }
 
   function isEnabled() {
     return typeof window.isCookieConsented === 'function' && window.isCookieConsented('audience');
@@ -35,27 +54,25 @@
       clearInterval(timer);
       timer = null;
     }
-    flush();  // envoi final des événements en attente
+    // Le retrait du consentement annule aussi les événements pas encore envoyés.
     queue = [];
   }
 
   // ─── ÉVÉNEMENTS ───
   function trackPageView() {
     if (!consented) return;
-    queue.push({
+    var event = {
       t: 'pageview',
-      p: window.location.pathname + window.location.search,
-      r: document.referrer || '',
-      w: window.screen.width,
-      h: window.screen.height,
-      ts: Date.now(),
-      ua: navigator.userAgent.substring(0, 100)  // tronqué, pas d'identification précise
-    });
+      ts: Date.now()
+    };
+    var path = safePagePath();
+    if (path) event.p = path;
+    queue.push(event);
   }
 
-  function trackEvent(name, props) {
-    if (!consented) return;
-    queue.push(Object.assign({ t: 'event', en: name, ts: Date.now() }, props || {}));
+  function trackEvent(name) {
+    if (!consented || !SAFE_EVENTS.has(name)) return;
+    queue.push({ t: 'event', en: name, ts: Date.now() });
     if (queue.length >= MAX_QUEUE) flush();
   }
 
@@ -73,7 +90,7 @@
     }).catch(function() {
       // silencieux : l'audience ne doit jamais bloquer l'utilisateur
       // on remet les événements en queue pour un prochain essai
-      queue = batch.concat(queue);
+      if (consented) queue = batch.concat(queue);
     });
   }
 
@@ -101,14 +118,18 @@
       if (!a) return;
       var href = a.getAttribute('href');
       if (!href || href.startsWith('#') || href.startsWith('/') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
-      trackEvent('outbound_click', { to: href.substring(0, 200) });
+      // The event count is useful; the destination URL may contain identifiers or tokens.
+      trackEvent('outbound_click');
     });
 
     // Tracking du temps passé sur la page (beforeunload)
     window.addEventListener('beforeunload', function() {
       if (!consented) return;
       var duration = Date.now() - pageStartTime;
-      queue.push({ t: 'session', p: window.location.pathname, d: duration, ts: Date.now() });
+      var sessionEvent = { t: 'session', d: duration, ts: Date.now() };
+      var path = safePagePath();
+      if (path) sessionEvent.p = path;
+      queue.push(sessionEvent);
       flush();
     });
 
