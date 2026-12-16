@@ -1,0 +1,69 @@
+"""Static regression checks for public SEO metadata and consent-gated audience code."""
+
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parent
+
+
+class HeadMetadataParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.in_head = False
+        self.metadata: dict[str, list[str]] = {}
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        if tag == "head":
+            self.in_head = True
+        elif tag == "meta" and self.in_head:
+            key = values.get("property") or values.get("name")
+            content = values.get("content")
+            if key and content:
+                self.metadata.setdefault(key, []).append(content)
+        elif tag == "link" and self.in_head and values.get("rel") == "canonical":
+            href = values.get("href")
+            if href:
+                self.metadata.setdefault("canonical", []).append(href)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "head":
+            self.in_head = False
+
+
+@pytest.mark.parametrize(
+    ("page", "canonical"),
+    [
+        ("index.html", "https://batiswift.com/"),
+        ("cgu.html", "https://batiswift.com/cgu.html"),
+        ("mentions-legales.html", "https://batiswift.com/mentions-legales.html"),
+        ("vitrine.html", "https://batiswift.com/vitrine.html"),
+    ],
+)
+def test_public_pages_keep_production_canonical_and_social_urls(page: str, canonical: str) -> None:
+    parser = HeadMetadataParser()
+    parser.feed((ROOT / page).read_text(encoding="utf-8-sig"))
+    assert parser.metadata.get("canonical") == [canonical]
+    assert parser.metadata.get("og:url") == [canonical]
+    assert parser.metadata.get("twitter:url") == [canonical]
+
+
+def test_footer_loads_audience_tracker_after_cookie_consent_manager() -> None:
+    footer = (ROOT / "footer.html").read_text(encoding="utf-8-sig")
+    consent_script = footer.index('<script src="/js/cookie-consent.js"></script>')
+    audience_script = footer.index('<script src="/js/audience.js"></script>')
+    assert consent_script < audience_script
+
+
+def test_audience_tracking_requires_and_respects_optional_consent() -> None:
+    consent = (ROOT / "js/cookie-consent.js").read_text(encoding="utf-8-sig")
+    audience = (ROOT / "js/audience.js").read_text(encoding="utf-8-sig")
+    assert "audience: false" in consent
+    assert "setConsent({ essential: true, audience: true })" in consent
+    assert "setConsent({ essential: true, audience: false })" in consent
+    assert "isCookieConsented('audience')" in audience
+    assert "document.addEventListener('cookie:consent'" in audience
+    assert "disable();" in audience
