@@ -1,0 +1,40 @@
+.bsw{--bsw-duration:2900ms;--bsw-bg:#f4f4f5;--bsw-line:#a6a5ad;touch-action:none;--bsw-text:#45434d;
+ position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:var(--bsw-bg);
+ animation:bsw-exit var(--bsw-fade,350ms) linear var(--bsw-fade-delay,2550ms) both}
+.bsw *{box-sizing:border-box}
+.bsw-logo{width:min(56vmin,320px);height:auto;overflow:visible;animation:bsw-recede var(--bsw-duration) linear both}
+.bsw-base{animation:bsw-base var(--bsw-duration) linear both}
+.bsw-arrow{animation:bsw-arrow var(--bsw-duration) linear both}
+.bsw-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;padding:0 16px;border:1px solid var(--bsw-line);border-radius:2px;background:transparent;color:var(--bsw-text);font:500 14px/1 system-ui,sans-serif;cursor:pointer}
+.bsw-skip:focus-visible{outline:2px solid #2c1b37;outline-offset:3px}
+/* 0-24 % : entrée ; 30-62 % : rapprochement ; 62-76 % : pause ; 76-90 % : recul ; 88-100 % : sortie */
+@keyframes bsw-base{0%{opacity:0;transform:translate(-175px,175px);animation-timing-function:cubic-bezier(.2,.7,.2,1)}24%,30%{opacity:1;transform:translate(-95px,95px);animation-timing-function:cubic-bezier(.65,0,.2,1)}62%,100%{opacity:1;transform:none}}
+@keyframes bsw-arrow{0%{opacity:0;transform:translate(175px,-175px);animation-timing-function:cubic-bezier(.2,.7,.2,1)}24%,30%{opacity:1;transform:translate(95px,-95px);animation-timing-function:cubic-bezier(.65,0,.2,1)}62%,100%{opacity:1;transform:none}}
+@keyframes bsw-recede{0%,76%{transform:scale(1);animation-timing-function:cubic-bezier(.5,0,.2,1)}92%,100%{transform:scale(.86)}}
+@keyframes bsw-exit{from{opacity:1}to{opacity:0;visibility:hidden}}
+@keyframes bsw-exit-fixe{0%,70%{opacity:1}100%{opacity:0;visibility:hidden}}
+/* Étape 8 : « PRO » masqué, puis glisse depuis le bas à gauche, sans fondu */
+.bsw-mark{visibility:hidden;animation:bsw-mark var(--bsw-mark,600ms) cubic-bezier(.2,.7,.2,1) var(--bsw-mark-delay,2670ms) forwards}
+@keyframes bsw-mark{from{visibility:visible;transform:translate(-150px,150px)}to{visibility:visible;transform:none}}
+.bsw.bsw-reduced{animation:bsw-exit-fixe 900ms linear both}
+.bsw-reduced .bsw-mark{visibility:visible;animation:none}
+.bsw-reduced .bsw-logo,.bsw-reduced .bsw-base,.bsw-reduced .bsw-arrow{animation:none}
+@media (prefers-reduced-motion:reduce){.bsw{animation:bsw-exit-fixe 900ms linear both}.bsw-mark{visibility:visible;animation:none}.bsw-logo,.bsw-base,.bsw-arrow{animation:none}}
+
+:root{--bsl-color:#2c1b38;--bsl-backdrop:rgba(244,244,245,.92);--bsl-size:96px;--bsl-size-local:56px;--bsl-turn:1.5s}
+/* Thème sombre : violet éclairci pour rester lisible */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bsl-color:#c7b3dc;--bsl-backdrop:rgba(28,27,31,.92)}}
+:root[data-theme="dark"],.dark{--bsl-color:#c7b3dc;--bsl-backdrop:rgba(28,27,31,.92)}
+.bsl-arrow{display:inline-block;width:var(--bsl-size);height:var(--bsl-size);color:var(--bsl-color);line-height:0;animation:bsl-turn var(--bsl-turn) linear infinite}
+.bsl-arrow svg{width:48%;height:48%;display:block;margin:0 auto;transform:rotate(45deg)}
+.bsl{display:grid;place-items:center;animation:bsl-in .18s ease-out both}
+.bsl-page{position:fixed;inset:0;z-index:2147482000;background:var(--bsl-backdrop)}
+.bsl-local{position:absolute;inset:0;z-index:5;pointer-events:none}
+.bsl-local .bsl-arrow{width:var(--bsl-size-local);height:var(--bsl-size-local)}
+.bsl-host{position:relative}
+.bsl-out{pointer-events:none;animation:bsl-in .18s ease-in reverse both}
+.bsl-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@keyframes bsl-turn{to{transform:rotate(360deg)}}
+@keyframes bsl-in{from{opacity:0}to{opacity:1}}
+@keyframes bsl-pulse{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.bsl-arrow{animation:bsl-pulse 2s ease-in-out infinite}}

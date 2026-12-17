@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>BâtiSwift AI — Détecteur Travaux Supplémentaires</title>
-
-  <link rel="icon" href="../../assets/favicon.ico" type="image/x-icon" />
-  <link rel="stylesheet" href="../../icons.css">
+<link rel="stylesheet" href="../../icons.css">
   <link rel="stylesheet" href="../css/bs-private-icons.css">
   <link rel="stylesheet" href="../css/ai-layout.css">
   <link rel="stylesheet" href="../css/ai-modules.css">
@@ -22,6 +20,9 @@
       } catch (e) {}
     })();
   </script>
+  <link rel="stylesheet" href="../../css/batiswift-animations.css">
+  <link rel="stylesheet" href="../../css/industrial-editorial.css">
+  <link rel="icon" type="image/svg+xml" href="../../assets/logo-pro.svg">
 </head>
 <body class="theme-artisan">
 
@@ -29,10 +30,7 @@
   <div class="ai-overlay" id="ai-overlay"></div>
   <aside class="ai-sidebar" id="ai-sidebar">
     <div class="ai-sidebar-header">
-      <a href="../index.html" class="ai-sidebar-logo">
-        <span>BâtiSwift</span>
-        <span class="badge-ai">AI</span>
-      </a>
+      <a href="../index.html" class="ai-sidebar-logo"><img class="ai-logo-pro" src="../../assets/logo-pro.svg" alt="BâtiSwift Pro"></a>
     </div>
 
     <nav class="ai-sidebar-nav">
@@ -101,17 +99,13 @@
   <!-- CONTENU -->
   <div class="ai-main-wrapper">
     <header class="ai-topbar">
-      <div class="ai-topbar-breadcrumb">
-        <button type="button" class="ai-menu-toggle" id="ai-menu-toggle" aria-label="Ouvrir le menu" aria-controls="ai-sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
-        <a href="../index.html">BâtiSwift AI</a>
-        <span>/</span>
-        <span>Détecteur Travaux Supplémentaires</span>
-      </div>
+      <div class="ai-topbar-breadcrumb"><a class="ai-topbar-brand" href="../index.html#dashboard"><img class="ai-pro-brand-svg" src="../../assets/logo-pro.svg" alt="BâtiSwift Pro"></a><span class="ai-current-label">Détecteur Travaux Supplémentaires</span></div>
       <div class="ai-topbar-actions">
         <a href="../index.html" class="btn-marketplace">
           <svg class="bs-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-arrow-left"/></svg>
           Tous les modules
         </a>
+        <button type="button" class="ai-menu-toggle" id="ai-menu-toggle" aria-label="Ouvrir le menu" aria-controls="ai-sidebar" aria-expanded="false"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></button>
       </div>
     </header>
 
@@ -129,5 +123,6 @@
   <script src="../js/ai-ui.js"></script>
   <script src="../js/travaux-sup.js"></script>
   <script src="../js/agent-task-context.js"></script>
+  <script src="../../js/batiswift-animations.js" defer></script>
 </body>
 </html>

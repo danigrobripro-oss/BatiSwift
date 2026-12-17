@@ -200,8 +200,16 @@ function hidePageLoader() {
 
 // ─── INIT ────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async function() {
-  await initLayout();
-  initReveal();
-  await loadStats();
-  hidePageLoader();
+  try {
+    await initLayout();
+    initReveal();
+    await loadStats();
+  } finally {
+    hidePageLoader();
+  }
 });
+
+// Ne pas garder le voile si une initialisation ou un script asynchrone reste en attente.
+// L'événement load couvre également les ressources qui échouent sans bloquer la page.
+window.addEventListener('load', hidePageLoader, { once: true });
+window.addEventListener('pageshow', hidePageLoader);
