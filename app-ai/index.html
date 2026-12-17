@@ -7,11 +7,8 @@
   <title>Espace Privé BâtiSwift Pro — Poste de travail</title>
 
   <!-- Favicons BâtiSwift -->
-  <link rel="icon" href="../assets/favicon.ico" type="image/x-icon" />
-  <link rel="icon" type="image/png" sizes="96x96" href="../assets/favicon-96x96.png" />
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon-v2.svg" />
-
-  <!-- Stylesheets -->
+<link rel="icon" type="image/png" sizes="96x96" href="../assets/favicon-96x96.png" />
+<!-- Stylesheets -->
   <link rel="stylesheet" href="../icons.css">
   <link rel="stylesheet" href="css/bs-private-icons.css">
   <link rel="stylesheet" href="css/ai-layout.css">
@@ -28,6 +25,9 @@
       } catch (e) {}
     })();
   </script>
+  <link rel="stylesheet" href="../css/batiswift-animations.css">
+  <link rel="stylesheet" href="../css/industrial-editorial.css">
+  <link rel="icon" type="image/svg+xml" href="../assets/logo-pro.svg">
 </head>
 <body class="theme-artisan">
 
@@ -35,10 +35,7 @@
   <div class="ai-overlay" id="ai-overlay"></div>
   <aside class="ai-sidebar" id="ai-sidebar">
     <div class="ai-sidebar-header">
-      <a href="index.html#dashboard" class="ai-sidebar-logo">
-        <span>BâtiSwift</span>
-        <span class="badge-ai">PRO</span>
-      </a>
+      <a href="index.html#dashboard" class="ai-sidebar-logo"><img class="ai-logo-pro" src="../assets/logo-pro.svg" alt="BâtiSwift Pro"></a>
     </div>
 
     <nav class="ai-sidebar-nav" aria-label="Navigation BâtiSwift Pro">
@@ -127,18 +124,14 @@
   <!-- ─── CONTENU PRINCIPAL ──────────────────────────────────── -->
   <div class="ai-main-wrapper">
     <header class="ai-topbar">
-      <div class="ai-topbar-breadcrumb">
-        <button type="button" class="ai-menu-toggle" id="ai-menu-toggle" aria-label="Ouvrir le menu" aria-controls="ai-sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
-        <span>BâtiSwift Pro</span>
-        <span>/</span>
-        <span id="pro-breadcrumb-current">Tableau de bord</span>
-      </div>
+      <div class="ai-topbar-breadcrumb"><a class="ai-topbar-brand" href="index.html#dashboard"><img class="ai-pro-brand-svg" src="../assets/logo-pro.svg" alt="BâtiSwift Pro"></a><span id="pro-breadcrumb-current">Tableau de bord</span></div>
 
       <div class="ai-topbar-actions">
         <a href="../marketplace.html" class="btn-marketplace">
           <svg class="bs-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#ic-briefcase"/></svg>
           Marketplace Leads
         </a>
+        <button type="button" class="ai-menu-toggle" id="ai-menu-toggle" aria-label="Ouvrir le menu" aria-controls="ai-sidebar" aria-expanded="false"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></button>
       </div>
     </header>
 
@@ -443,5 +436,6 @@
   <script src="js/ai-auth.js"></script>
   <script src="js/ai-dashboard.js"></script>
   <script src="js/pro-agent.js"></script>
+  <script src="../js/batiswift-animations.js" defer></script>
 </body>
 </html>
