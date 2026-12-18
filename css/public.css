@@ -733,6 +733,17 @@ body.public-layout .ai-search-box button {
   background: var(--public-ink);
 }
 
+/* Contraste « Demander à l'IA » en thème sombre : texte foncé sur surface claire */
+html[data-theme="dark"] body.public-layout .ai-search-box button {
+  background: #f0ebe4;
+  color: #17131f;
+}
+
+html[data-theme="dark"] body.public-layout .ai-search-box button:hover {
+  background: #ffffff;
+  color: #17131f;
+}
+
 body.public-layout .categories-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;

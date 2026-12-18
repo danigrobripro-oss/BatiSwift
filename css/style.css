@@ -61,11 +61,11 @@
      --glass-border:          transparent;
      --glass-shadow:          0 8px 30px rgba(17, 17, 20, 0.06);
 
-     --radius-sm:             8px;
-     --radius:                14px;
-     --radius-lg:             22px;
-     --radius-xl:             32px;
-     --radius-pill:           50px;
+     --radius-sm:             3px;
+     --radius:                3px;
+     --radius-lg:             4px;
+     --radius-xl:             4px;
+     --radius-pill:           2px;
 
      --space-xs:   6px;
      --space-sm:   12px;
@@ -153,7 +153,7 @@
    .btn {
      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
      padding: 13px 28px;
-     border-radius: 50px;
+     border-radius: 2px;
      font-family: var(--font-body);
      font-size: 0.95rem;
      font-weight: 500;
@@ -178,7 +178,7 @@
      background: rgba(113, 56, 213, 0.08);
      color: var(--color-purple-primary);
      border: none !important;
-     border-radius: 50px;
+     border-radius: 2px;
      box-shadow: none;
    }
    .btn-secondary:hover:not(:disabled) {
@@ -190,7 +190,7 @@
      background: linear-gradient(135deg, var(--color-purple-primary) 0%, var(--color-purple-secondary) 100%);
      color: #FFFFFF;
      border: none !important;
-     border-radius: 50px;
+     border-radius: 2px;
      box-shadow: 0 6px 24px rgba(113, 56, 213, 0.35);
    }
    .btn-gold:hover:not(:disabled) {
@@ -268,14 +268,14 @@
    .badge {
      display: inline-flex; align-items: center;
      padding: 3px 10px;
-     border-radius: 50px;
+     border-radius: 2px;
      font-size: 0.75rem;
      font-weight: 500;
    }
-   .badge-gold { background: rgba(113, 56, 213, 0.10); color: var(--color-purple-primary); border: none !important; border-radius: 50px; font-weight: 600; padding: 5px 14px; }
+   .badge-gold { background: rgba(113, 56, 213, 0.10); color: var(--color-purple-primary); border: none !important; border-radius: 2px; font-weight: 600; padding: 5px 14px; }
    .badge-success  { background: rgba(16,185,129,0.12); color: #065f46; }
    .badge-danger   { background: rgba(239,68,68,0.12);  color: #7f1d1d; }
-   .badge-neutral { background: var(--surface-muted); color: var(--text-secondary); border: none !important; border-radius: 50px; font-weight: 500; padding: 5px 14px; }
+   .badge-neutral { background: var(--surface-muted); color: var(--text-secondary); border: none !important; border-radius: 2px; font-weight: 500; padding: 5px 14px; }
    .urgence-immediate { color: var(--danger);  font-weight: 600; }
    .urgence-normale   { color: var(--warning); font-weight: 500; }
    .urgence-faible    { color: var(--success); font-weight: 500; }
@@ -286,7 +286,7 @@
      color: var(--color-white);
      font-weight: 600;
      padding: 2px 12px;
-     border-radius: 50px;
+     border-radius: 2px;
      font-size: 0.7rem;
      text-transform: uppercase;
      letter-spacing: 0.5px;
@@ -602,7 +602,7 @@
      gap: 4px;
      background: rgba(17, 17, 20, 0.06);
      padding: 2px 10px;
-     border-radius: 50px;
+     border-radius: 2px;
      font-size: 0.75rem;
      color: var(--text-primary);
    }
@@ -765,7 +765,7 @@
      background: var(--color-purple-primary);
      color: var(--color-white);
      padding: 2px 18px;
-     border-radius: 50px;
+     border-radius: 2px;
      font-size: 0.75rem;
      font-weight: 600;
    }
@@ -862,7 +862,7 @@
      gap: 8px;
      background: var(--color-white);
      border: 1.5px solid var(--color-grey-light);
-     border-radius: 50px;
+     border-radius: 2px;
      padding: 4px 12px 4px 16px;
    }
    .filters-bar .filter-group select,
@@ -1505,7 +1505,7 @@ header.user-logged-in::after {
 .kpi-card .kpi-icon {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: 3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1542,7 +1542,7 @@ header.user-logged-in::after {
   font-size: 0.78rem;
   font-weight: 600;
   padding: 3px 8px;
-  border-radius: 50px;
+  border-radius: 2px;
   align-self: flex-start;
 }
 
@@ -2012,8 +2012,8 @@ header.user-logged-in::after {
   --modern-shadow-md:      0 10px 30px rgba(23, 19, 31, 0.08);
   --modern-shadow-lg:      0 20px 55px rgba(23, 19, 31, 0.12);
 
-  --modern-radius:         16px;
-  --modern-radius-lg:      24px;
+  --modern-radius:         3px;
+  --modern-radius-lg:      4px;
 }
 
 [data-theme="dark"] {
@@ -2155,7 +2155,7 @@ h1, h2, h3, h4 {
   justify-content: center;
   gap: 8px;
   padding: 12px 26px;
-  border-radius: 50px !important;
+  border-radius: 2px !important;
   font-family: var(--font-body);
   font-size: 0.95rem;
   font-weight: 600;
@@ -2236,7 +2236,7 @@ h1, h2, h3, h4 {
   background: linear-gradient(135deg, var(--color-purple-primary) 0%, var(--color-purple-secondary) 100%) !important;
   color: #FFFFFF !important;
   border: none !important;
-  border-radius: 50px !important;
+  border-radius: 2px !important;
   box-shadow: 0 6px 24px rgba(113, 56, 213, 0.35) !important;
 }
 
@@ -2276,7 +2276,7 @@ h1, h2, h3, h4 {
   justify-content: center;
   gap: 6px;
   padding: 10px 22px;
-  border-radius: 50px !important;
+  border-radius: 2px !important;
   font-family: var(--font-body);
   font-size: 0.9rem;
   font-weight: 600;
@@ -2300,7 +2300,7 @@ h1, h2, h3, h4 {
   justify-content: center;
   gap: 8px;
   padding: 13px 30px;
-  border-radius: 50px !important;
+  border-radius: 2px !important;
   font-weight: 600;
   font-size: 0.95rem;
   background: linear-gradient(135deg, var(--color-purple-primary) 0%, var(--color-purple-sub) 100%);
@@ -2338,7 +2338,7 @@ h1, h2, h3, h4 {
 .form-control {
   background: rgba(255, 255, 255, 0.92);
   border-color: var(--border-modern);
-  border-radius: 12px;
+  border-radius: 3px;
 }
 
 .form-control:focus {
@@ -2403,9 +2403,9 @@ header,
 }
 
 /* Badges */
-.badge-gold { background: rgba(113, 56, 213, 0.10); color: var(--color-purple-primary); border: none !important; border-radius: 50px; font-weight: 600; padding: 5px 14px; }
+.badge-gold { background: rgba(113, 56, 213, 0.10); color: var(--color-purple-primary); border: none !important; border-radius: 2px; font-weight: 600; padding: 5px 14px; }
 
-.badge-neutral { background: var(--surface-muted); color: var(--text-secondary); border: none !important; border-radius: 50px; font-weight: 500; padding: 5px 14px; }
+.badge-neutral { background: var(--surface-muted); color: var(--text-secondary); border: none !important; border-radius: 2px; font-weight: 500; padding: 5px 14px; }
 
 /* Tableaux */
 .table-wrap {
@@ -2475,7 +2475,7 @@ a:hover {
   .kpi-card,
   .stat-card-premium,
   .pricing-card {
-    border-radius: 18px;
+    border-radius: 3px;
   }
 
   .btn {
@@ -2517,7 +2517,7 @@ a:hover {
     background: rgba(35, 35, 35, 0.94);
     color: var(--color-white);
     border: none !important;
-    border-radius: 50px;
+    border-radius: 2px;
     padding: 8px 15px;
     font-size: 0.8rem;
     font-weight: 600;
