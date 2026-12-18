@@ -5,9 +5,12 @@
   const DEFAULT_RADIUS = 50;
   const FALLBACK_COORDINATES = { lat: 46.6, lon: 2.5 };
   const LIGHT_TILES = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-  const DARK_TILES = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+  // CARTO exige désormais une clé API sur basemaps.cartocdn.com (rendu « API KEY REQUIRED »).
+  // Fond sombre sans clé : Esri World Dark Gray Base + Reference (libre d'usage avec attribution).
+  const DARK_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+  const DARK_LABEL_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
   const LIGHT_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-  const DARK_ATTRIBUTION = '&copy; OpenStreetMap contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  const DARK_ATTRIBUTION = 'Tiles &copy; Esri — Source: Esri, HERE, Garmin, FAO, NOAA, USGS &copy; OpenStreetMap contributors';
   const state = {
     role: '',
     center: { lat: DEFAULT_CENTER.lat, lon: DEFAULT_CENTER.lon },
@@ -21,6 +24,7 @@
     radiusCircle: null,
     centerMarker: null,
     tileLayer: null,
+    labelLayer: null,
     zoneLayer: null,
     debounce: null,
     loading: false
@@ -249,24 +253,32 @@
 
   function setTileTheme() {
     if (!state.map) return;
-    if (state.tileLayer) state.map.removeLayer(state.tileLayer);
+    if (state.tileLayer) { state.map.removeLayer(state.tileLayer); state.tileLayer = null; }
+    if (state.labelLayer) { state.map.removeLayer(state.labelLayer); state.labelLayer = null; }
     const dark = isDarkTheme();
     const accent = getComputedStyle(document.documentElement)
       .getPropertyValue(dark ? '--color-purple-luminous' : '--color-purple-primary').trim();
     if (state.radiusCircle) state.radiusCircle.setStyle({ color: accent || '#7138D5' });
-    state.tileLayer = L.tileLayer(dark ? DARK_TILES : LIGHT_TILES, {
-      attribution: dark ? DARK_ATTRIBUTION : LIGHT_ATTRIBUTION,
-      maxZoom: 19,
-      subdomains: dark ? 'abcd' : 'abc'
-    }).addTo(state.map);
-    state.tileLayer.bringToBack();
-  }
-
-  function syncThemeButton() {
-    const button = $('map-theme-toggle');
-    const dark = isDarkTheme();
-    button.textContent = dark ? 'Passer en thème clair' : 'Passer en thème sombre';
-    button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    if (dark) {
+      state.tileLayer = L.tileLayer(DARK_TILES, {
+        attribution: DARK_ATTRIBUTION,
+        maxZoom: 19,
+        maxNativeZoom: 16
+      }).addTo(state.map);
+      // Couche de repères (villes, routes) par-dessus le fond sombre Esri.
+      state.labelLayer = L.tileLayer(DARK_LABEL_TILES, {
+        maxZoom: 19,
+        maxNativeZoom: 16
+      }).addTo(state.map);
+      state.tileLayer.bringToBack();
+    } else {
+      state.tileLayer = L.tileLayer(LIGHT_TILES, {
+        attribution: LIGHT_ATTRIBUTION,
+        maxZoom: 19,
+        subdomains: 'abc'
+      }).addTo(state.map);
+      state.tileLayer.bringToBack();
+    }
   }
 
   function initMap() {
@@ -442,13 +454,10 @@
     });
 
     $('map-retry').addEventListener('click', loadZones);
-    $('map-theme-toggle').addEventListener('click', function () {
-      if (typeof window.toggleBatiSwiftTheme === 'function') window.toggleBatiSwiftTheme();
-      syncThemeButton();
-    });
+    // Le thème est géré centralement depuis la page Paramètres :
+    // la carte suit simplement le thème global actif.
     document.addEventListener('theme:changed', function () {
       setTileTheme();
-      syncThemeButton();
     });
     window.addEventListener('resize', function () {
       if (state.map) state.map.invalidateSize({ pan: false });
@@ -483,7 +492,6 @@
     initMap();
     updateRadiusControls();
     bindControls();
-    syncThemeButton();
     await Promise.all([loadStats(), loadZones()]);
     window.setTimeout(function () {
       state.map.invalidateSize({ pan: false });

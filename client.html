@@ -158,41 +158,88 @@
 
     }
 
-    .chat-input-row { display: flex; gap: 10px; align-items: flex-end; }
+    /* Champ + flèche d'envoi forment un seul ensemble visuel */
+    .chat-input-shell {
 
-    #chat-input {
-
-      flex: 1; padding: 12px 16px;
+      position: relative; display: flex; align-items: flex-end;
 
       border: 1.5px solid var(--color-grey-light); border-radius: 3px;
 
-      font-size: .93rem; resize: none; max-height: 100px;
+      background: var(--blanc); transition: border-color var(--transition);
 
-      outline: none; transition: border-color var(--transition);
+    }
+
+    .chat-input-shell:focus-within { border-color: var(--text-primary); }
+
+    #chat-input {
+
+      flex: 1; padding: 12px 54px 12px 16px;
+
+      border: none; border-radius: 3px; background: transparent;
+
+      font-size: .93rem; resize: none; max-height: 140px; line-height: 1.45;
+
+      outline: none;
 
       font-family: var(--font-body);
 
     }
 
-    #chat-input:focus { border-color: var(--text-primary); }
-
     #btn-send {
 
-      width: 46px; height: 46px; border-radius: 50%;
+      position: absolute; right: 7px; bottom: 7px;
 
-      background: var(--text-primary); color: var(--blanc);
+      width: 38px; height: 38px; border-radius: 50%;
 
-      border: none; cursor: pointer; font-size: 1.1rem; flex-shrink: 0;
+      background: transparent; color: var(--text-primary);
 
-      transition: all var(--transition);
+      border: none; cursor: pointer; flex-shrink: 0;
+
+      display: flex; align-items: center; justify-content: center;
+
+      transition: background var(--transition), color var(--transition);
 
     }
 
-    #btn-send:hover:not(:disabled) { background: var(--color-purple-primary); transform: scale(1.05); }
+    #btn-send:hover:not(:disabled) { background: rgba(113,56,213,.10); color: var(--color-purple-primary); }
 
-    #btn-send:disabled { opacity: .4; cursor: not-allowed; }
+    #btn-send:disabled { opacity: .35; cursor: not-allowed; }
 
-    .chat-hint { font-size: .75rem; color: var(--gris); margin-top: 8px; text-align: center; }
+    #btn-send svg { display: block; }
+
+    .chat-hint-row {
+
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+
+      margin-top: 10px;
+
+    }
+
+    .chat-form-toggle {
+
+      display: inline-flex; align-items: center; gap: 7px;
+
+      padding: 9px 16px; border-radius: 3px;
+
+      background: rgba(113,56,213,.08); color: #5A2AA8;
+
+      border: 1px solid rgba(113,56,213,.25);
+
+      font-size: .85rem; font-weight: 600; cursor: pointer;
+
+      font-family: var(--font-body); text-align: center;
+
+      transition: background var(--transition), border-color var(--transition);
+
+    }
+
+    .chat-form-toggle:hover { background: rgba(113,56,213,.14); border-color: rgba(113,56,213,.45); }
+
+    .chat-form-toggle[aria-expanded="true"] { background: var(--text-primary); color: var(--blanc); border-color: var(--text-primary); }
+
+    .chat-form-toggle svg { flex-shrink: 0; }
+
+    .chat-hint { font-size: .75rem; color: var(--gris); text-align: center; }
 
 
 
@@ -201,6 +248,11 @@
     .info-pane { padding: var(--space-xl) var(--space-lg); background: var(--gris-ultra); }
 
     .info-pane h2 { font-family: var(--font-display); font-size: 1.5rem; margin-bottom: var(--space-md); }
+
+    /* Formulaire affiché uniquement à la demande du client */
+    .client-form-panel { margin-top: var(--space-md); }
+
+    .client-form-panel[hidden] { display: none; }
 
     .contact-form .form-group { margin-bottom: 14px; }
 
@@ -334,7 +386,8 @@
 
       .chat-layout { grid-template-columns: 1fr; }
 
-      .info-pane { order: -1; padding: var(--space-md) var(--space-lg); }
+      /* Le chatbot d'abord : le formulaire n'apparaît qu'à la demande */
+      .info-pane { padding: var(--space-md) var(--space-lg); border-top: 1px solid var(--color-grey-light); }
 
       .steps-collapsible { margin-top: var(--space-md); }
 
@@ -510,17 +563,23 @@
 
         <form id="chat-form" data-antispam>
 
-          <div class="chat-input-row">
+          <div class="chat-input-shell">
 
             <textarea id="chat-input" rows="1" placeholder="Décrivez votre problème..." aria-label="Votre message"></textarea>
 
-            <button type="submit" id="btn-send" aria-label="Envoyer">➤</button>
+            <button type="submit" id="btn-send" aria-label="Envoyer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 
           </div>
 
         </form>
 
-        <div class="chat-hint">Appuyez sur Entrée pour envoyer · Shift+Entrée pour une nouvelle ligne</div>
+        <div class="chat-hint-row">
+
+          <button type="button" id="btn-toggle-form" class="chat-form-toggle" aria-expanded="false" aria-controls="client-form-panel"><svg class="bs-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-clipboard"/></svg> <span class="toggle-label" data-open="Masquer mes coordonnées" data-closed="Renseigner mes coordonnées">Renseigner mes coordonnées</span></button>
+
+          <div class="chat-hint">Appuyez sur Entrée pour envoyer · Shift+Entrée pour une nouvelle ligne</div>
+
+        </div>
 
       </div>
 
@@ -534,9 +593,11 @@
 
       <h2>Votre demande</h2>
 
-      <p style="color:var(--gris);font-size:.9rem;margin-bottom:var(--space-lg)">Laissez vos coordonnées pour qu'un artisan puisse vous rappeler.</p>
+      <p style="color:var(--gris);font-size:.9rem;margin-bottom:var(--space-lg)">Discutez avec l'assistant, puis renseignez vos coordonnées quand il vous le demande pour qu'un artisan puisse vous rappeler.</p>
 
+      <button type="button" class="chat-form-toggle" data-form-toggle aria-expanded="false" aria-controls="client-form-panel"><svg class="bs-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-clipboard"/></svg> <span class="toggle-label" data-open="Masquer le formulaire" data-closed="Afficher le formulaire">Afficher le formulaire</span></button>
 
+      <div id="client-form-panel" class="client-form-panel" hidden>
 
       <div class="contact-form">
 
@@ -581,6 +642,8 @@
           <input id="client-contact-pref" type="text" class="form-control" placeholder="WhatsApp, Telegram, etc.">
 
         </div>
+
+      </div>
 
       </div>
 
@@ -676,6 +739,48 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const btn    = document.getElementById('btn-send');
 
+  const formPanel  = document.getElementById('client-form-panel');
+
+  const formToggle = document.getElementById('btn-toggle-form');
+
+
+
+  // ── Formulaire affiché uniquement à la demande ──
+  function syncToggles(open) {
+    document.querySelectorAll('#btn-toggle-form, [data-form-toggle]').forEach(function (b) {
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var label = b.querySelector('.toggle-label');
+      if (label) label.textContent = open ? (label.dataset.open || label.textContent) : (label.dataset.closed || label.textContent);
+    });
+  }
+
+  function openForm(focusFirstField) {
+    if (!formPanel) return;
+    if (formPanel.hidden) {
+      formPanel.hidden = false;
+      syncToggles(true);
+    }
+    if (focusFirstField) {
+      var first = formPanel.querySelector('input');
+      if (first) {
+        formPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        first.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  function closeForm() {
+    if (!formPanel) return;
+    formPanel.hidden = true;
+    syncToggles(false);
+  }
+
+  document.querySelectorAll('#btn-toggle-form, [data-form-toggle]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (formPanel.hidden) openForm(true); else closeForm();
+    });
+  });
+
 
 
 
@@ -737,6 +842,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!telephone) {
 
+      openForm(true);
       addMsg('assistant', bsIcon('ic-warning', 16) + ' Merci de renseigner votre numéro de téléphone pour qu’un artisan puisse vous rappeler.');
 
       return;
@@ -745,6 +851,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!email) {
 
+      openForm(true);
       addMsg('assistant', bsIcon('ic-warning', 16) + ' Merci de renseigner votre e-mail pour recevoir les documents (devis, facture).');
 
       return;
@@ -753,6 +860,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!adresse) {
 
+      openForm(true);
       addMsg('assistant', bsIcon('ic-warning', 16) + ' Merci de renseigner l’adresse du chantier pour que l’artisan puisse se déplacer.');
 
       return;
@@ -761,7 +869,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-    addMsg('user', text); input.value = ''; btn.disabled = true;
+    addMsg('user', text); input.value = ''; input.style.height = 'auto'; btn.disabled = true;
 
     addTyping();
 
@@ -867,13 +975,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Auto-resize textarea
 
-  input.addEventListener('input', function() { this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 100) + 'px'; });
+  input.addEventListener('input', function() { this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 140) + 'px'; });
 
 
 
   // Message d'accueil
 
-  setTimeout(() => addMsg('assistant', 'Bonjour ! Je suis l\'assistant BâtiSwift.\n\nDécrivez-moi votre problème (plomberie, électricité, peinture...) et je mets en relation avec un artisan qualifié sous 1h — gratuitement !'), 500);
+  setTimeout(() => addMsg('assistant', 'Bonjour ! Je suis l\'assistant BâtiSwift.\n\nDécrivez-moi votre problème (plomberie, électricité, peinture...) et je mets en relation avec un artisan qualifié sous 1h — gratuitement !\n\nQuand vous êtes prêt, appuyez sur « Renseigner mes coordonnées » sous le champ de saisie.'), 500);
 
 });
 
