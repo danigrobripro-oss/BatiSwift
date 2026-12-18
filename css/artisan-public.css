@@ -66,7 +66,7 @@
   width: 72px;
   height: 72px;
   border: 1px solid var(--color-grey-light);
-  border-radius: 20px;
+  border-radius: 4px;
   background: linear-gradient(145deg, var(--brand-primary-soft), var(--surface-soft));
   color: var(--brand-primary);
   font-family: var(--font-display);
@@ -314,7 +314,7 @@
     flex-basis: 56px;
     width: 56px;
     height: 56px;
-    border-radius: 15px;
+    border-radius: 4px;
     font-size: 1.3rem;
   }
 
