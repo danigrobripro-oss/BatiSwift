@@ -89,13 +89,14 @@ window.BatiSwiftLogos={"standard":{"viewBox":"0 0 693 701","base":[["M197.411118
         el.style.setProperty("--bsw-duration", o.duration + "ms");
         el.style.setProperty("--bsw-fade-delay", total - 350 * k + "ms");
         el.style.setProperty("--bsw-fade", 350 * k + "ms");
+        el.style.setProperty("--bsw-total", total - 350 * k + "ms");
         el.style.setProperty("--bsw-mark-delay", 2670 * k + "ms");
         el.style.setProperty("--bsw-mark", 600 * k + "ms");
       }
-      el.innerHTML = '<svg class="bsw-logo" viewBox="' + logo.viewBox + '" role="img" aria-label="' +
+      el.innerHTML = '<div class="bsw-frame" aria-hidden="true"><b></b><b></b><b></b><b></b></div><svg class="bsw-logo" viewBox="' + logo.viewBox + '" role="img" aria-label="' +
         (o.variant === "pro" ? "BâtiSwift Pro" : "BâtiSwift") + '">' + group("base") + group("arrow") + group("mark") +
-        '</svg><button type="button" class="bsw-skip">Passer l’introduction</button>';
-      el.querySelector("button").onclick = function () { close(); };
+        '</svg><div class="bsw-bar" aria-hidden="true"><i></i></div>';
+      el.tabIndex = -1;
       el.addEventListener("animationend", function (e) { if (e.target === el) close("completed"); });
       var lock = function () {
         Array.prototype.forEach.call(document.body.children, function (n) {
@@ -115,7 +116,7 @@ window.BatiSwiftLogos={"standard":{"viewBox":"0 0 693 701","base":[["M197.411118
       ["wheel", "touchmove"].forEach(function (t) {
         el.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
       });
-      el.querySelector("button").focus({ preventScroll: true });
+      el.focus({ preventScroll: true });
       document.addEventListener("keydown", onKey);
       // Filet de sécurité : l'interface est toujours libérée
       timer = setTimeout(function () { close("timeout"); }, (o.reducedMotion ? 900 : total) + 600);
