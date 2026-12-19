@@ -134,12 +134,46 @@ window.BatiSwiftLogos={"standard":{"viewBox":"0 0 693 701","base":[["M197.411118
   var VB = "277.1 29.3 440.2 440.2", D = "M393.167664,222.135361 C395.836517,216.346741 398.299530,210.879730 400.886688,205.472107 C402.713867,201.652969 401.828064,199.600952 397.687042,197.932022 C371.438080,187.353119 345.283661,176.539017 319.130066,165.725204 C317.242554,164.944763 315.608429,163.551605 313.856476,162.443344 C313.844757,161.916824 313.833008,161.390289 313.821289,160.863770 C317.229431,159.551041 320.562012,157.976562 324.057678,156.966873 C352.697083,148.694702 381.322418,140.368225 410.038605,132.368973 C446.290100,122.270676 482.635071,112.508537 518.916992,102.518913 C545.072021,95.317589 571.193542,87.994682 597.321899,80.696877 C604.207703,78.773628 611.004883,76.496323 617.952576,74.843231 C622.967957,73.649902 623.989197,75.065216 622.519165,80.126289 C611.607910,117.691093 600.536133,155.210022 589.808777,192.827225 C579.903259,227.562531 570.469543,262.432159 560.628113,297.186035 C552.963867,324.251465 545.015015,351.236572 537.094116,378.228424 C536.680847,379.636414 535.343628,380.773224 534.436646,382.036316 C533.194336,380.848877 531.400269,379.889954 530.798584,378.437195 C526.595764,368.289734 522.621338,358.047333 518.609131,347.821472 C512.529846,332.327362 506.569031,316.785889 500.366760,301.341309 C498.244965,296.057739 496.229919,295.575500 491.793060,299.283600 C487.721344,302.686523 484.038361,306.560974 480.245728,310.290283 C457.331512,332.821869 434.296814,355.233307 411.585815,377.968109 C398.506958,391.060669 386.558197,405.158081 376.635284,420.885620 C375.511597,422.666687 373.239960,423.723511 371.500641,425.116180 C370.167511,423.183594 367.908875,421.366638 367.650604,419.299713 C365.897430,405.269684 363.767761,391.215027 363.271515,377.115112 C362.350586,350.946106 363.755157,324.846710 368.990814,299.066650 C374.345795,272.698822 382.487366,247.220078 393.167664,222.135361 z";
   var page = null, pageCount = 0, locked = [], lastFocus = null, locals = new Map();
 
-  function icon() {
+  function escHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function icon(variant) {
     var span = document.createElement("span");
-    span.className = "bsl-arrow";
+    span.className = "bsl-arrow" + (variant ? " bsl-arrow--" + variant : "");
     span.setAttribute("aria-hidden", "true");
     span.innerHTML = '<svg viewBox="' + VB + '" focusable="false"><path fill="currentColor" d="' + D + '"/></svg>';
     return span;
+  }
+  function inlineHtml(label) {
+    var html = '<span class="bsl-inline"><span class="bsl-arrow bsl-arrow--inline" aria-hidden="true"><svg viewBox="' + VB + '" focusable="false"><path fill="currentColor" d="' + D + '"/></svg></span>';
+    if (label) html += '<span>' + escHtml(label) + '</span>';
+    html += '</span>';
+    return html;
+  }
+  function inline(label) {
+    var wrapEl = document.createElement("span");
+    wrapEl.className = "bsl-inline";
+    wrapEl.appendChild(icon("inline"));
+    if (label) {
+      var txt = document.createElement("span");
+      txt.textContent = label;
+      wrapEl.appendChild(txt);
+    }
+    return wrapEl;
+  }
+  function block(label) {
+    var row = document.createElement("div");
+    row.className = "bsl-loading-row";
+    row.setAttribute("role", "status");
+    row.appendChild(icon("md"));
+    if (label) {
+      var txt = document.createElement("span");
+      txt.textContent = label;
+      row.appendChild(txt);
+    }
+    return row;
   }
   function build(kind, label) {
     var el = document.createElement("div"), text = document.createElement("span");
@@ -152,21 +186,25 @@ window.BatiSwiftLogos={"standard":{"viewBox":"0 0 693 701","base":[["M197.411118
   }
   // Un indicateur : apparition différée, durée visible minimale, fondu de sortie
   function indicator(host, kind, o) {
-    var el = null, shownAt = 0, wait = setTimeout(function () {
+    var el = null, shownAt = 0;
+    function mount() {
+      if (el) return;
       el = build(kind, o.label);
       shownAt = Date.now();
       host.appendChild(el);
       if (kind === "page") lock(el);
-    }, o.delay);
+    }
+    var wait = o.delay > 0 ? setTimeout(mount, o.delay) : (mount(), null);
     return function close(now) {
-      clearTimeout(wait);
+      if (wait) clearTimeout(wait);
       if (!el) return;
       var node = el; el = null;
+      var remaining = now ? 0 : Math.max(0, o.min - (Date.now() - shownAt));
       setTimeout(function () {
         if (kind === "page") unlock();
         node.classList.add("bsl-out");
         setTimeout(function () { node.remove(); }, 180);
-      }, now ? 0 : Math.max(0, o.min - (Date.now() - shownAt)));
+      }, remaining);
     };
   }
   function lock(el) {
@@ -181,7 +219,7 @@ window.BatiSwiftLogos={"standard":{"viewBox":"0 0 693 701","base":[["M197.411118
     if (lastFocus && lastFocus.isConnected && document.activeElement === document.body) lastFocus.focus();
   }
   function options(o) {
-    return Object.assign({ label: "Chargement en cours", delay: 150, min: 300, timeout: 0 }, o);
+    return Object.assign({ label: "Chargement en cours", delay: 150, min: 300, timeout: 30000 }, o);
   }
   // Chaque appel reçoit un jeton ; l'indicateur disparaît quand tous sont libérés
   function token(o, release) {
@@ -232,16 +270,18 @@ window.BatiSwiftLogos={"standard":{"viewBox":"0 0 693 701","base":[["M197.411118
     return new Promise(function (resolve) { resolve(typeof task === "function" ? task() : task); }).finally(h.hide);
   }
   function reset() { Array.from(tokens).forEach(function (h) { h.abort(); }); }
-  window.addEventListener("pageshow", reset);
-  window.addEventListener("pagehide", reset);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) reset(); });
-  window.BatiSwiftLoader = { show: show, local: local, wrap: wrap, reset: reset, icon: icon };
+  window.addEventListener("pageshow", function (e) { if (e.persisted) reset(); });
+  window.BatiSwiftLoader = { show: show, local: local, wrap: wrap, reset: reset, icon: icon, inline: inline, inlineHtml: inlineHtml, block: block };
 })();
 
 (function () {
   "use strict";
   var pro = /(?:^|\/)app-ai(?:\/|$)/.test(location.pathname);
   function start() {
+    var pl = document.getElementById("page-loader");
+    if (pl && pl.querySelector(".spinner, .loader-spinner")) {
+      pl.replaceChildren(window.BatiSwiftLoader.icon());
+    }
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     var variant = pro ? "pro" : "standard";
     window.BatiSwiftWelcome.play({ variant: variant });
@@ -258,7 +298,7 @@ window.BatiSwiftLogos={"standard":{"viewBox":"0 0 693 701","base":[["M197.411118
     // Laisser les autres gestionnaires synchrones annuler le clic avant d'afficher le voile.
     Promise.resolve().then(function () {
       if (!event.defaultPrevented && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-        window.BatiSwiftLoader.show({ delay: 80, min: 180 });
+        window.BatiSwiftLoader.show({ delay: 0, min: 300, timeout: 30000 });
       }
     });
   });

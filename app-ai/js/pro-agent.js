@@ -804,9 +804,21 @@
 
   async function submitChat(message, options = {}) {
     const submit = document.getElementById('pro-chat-send');
-    submit.disabled = true;
+    const origSubmitHtml = submit ? submit.innerHTML : '';
+    if (submit) {
+      submit.disabled = true;
+      submit.setAttribute('aria-busy', 'true');
+      if (window.BatiSwiftLoader && window.BatiSwiftLoader.inline) {
+        submit.replaceChildren(window.BatiSwiftLoader.inline('Envoi…'));
+      }
+    }
     if (!options.preserveResults) resultsEl.replaceChildren();
     appendMessage('user', message);
+    let chatLoaderRow = null;
+    if (window.BatiSwiftLoader && window.BatiSwiftLoader.block) {
+      chatLoaderRow = window.BatiSwiftLoader.block('Analyse en cours…');
+      resultsEl.appendChild(chatLoaderRow);
+    }
     try {
       const request = {
         message,
@@ -878,7 +890,12 @@
       }
       return false;
     } finally {
-      submit.disabled = false;
+      if (chatLoaderRow && chatLoaderRow.parentNode) chatLoaderRow.remove();
+      if (submit) {
+        submit.disabled = false;
+        submit.removeAttribute('aria-busy');
+        submit.innerHTML = origSubmitHtml;
+      }
     }
   }
 
@@ -1493,7 +1510,13 @@
     event.preventDefault();
     if (!documentFile.files.length) return;
     const upload = document.getElementById('pro-document-upload');
-    upload.disabled = true;
+    const origUploadHtml = upload ? upload.innerHTML : '';
+    if (upload) {
+      upload.disabled = true;
+      if (window.BatiSwiftLoader && window.BatiSwiftLoader.inline) {
+        upload.replaceChildren(window.BatiSwiftLoader.inline('Extraction…'));
+      }
+    }
     documentStatus.className = 'pro-skill-status';
     documentStatus.textContent = 'Extraction du document en cours...';
     try {
@@ -1510,7 +1533,10 @@
       documentStatus.textContent = error.message || 'Le document n’a pas pu être importé.';
       documentStatus.className = 'pro-agent-error';
     } finally {
-      upload.disabled = false;
+      if (upload) {
+        upload.disabled = false;
+        upload.innerHTML = origUploadHtml;
+      }
     }
   });
 

@@ -38,3 +38,13 @@
 @keyframes bsl-in{from{opacity:0}to{opacity:1}}
 @keyframes bsl-pulse{50%{opacity:.4}}
 @media (prefers-reduced-motion:reduce){.bsl-arrow{animation:bsl-pulse 2s ease-in-out infinite}}
+
+.bsl-arrow{flex-shrink:0}
+.bsl-arrow--md{width:38px;height:38px}
+.bsl-arrow--md svg{width:54%;height:54%}
+.bsl-arrow--inline{width:22px;height:22px;color:currentColor}
+.bsl-arrow--inline svg{width:58%;height:58%}
+.bsl-inline{display:inline-flex;align-items:center;justify-content:center;gap:8px;vertical-align:middle}
+.bsl-loading-row{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 0;color:var(--bsl-color)}
+#page-loader.page-loader,body.public-layout #page-loader.page-loader{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;background:var(--bsl-backdrop);transition:opacity .18s ease}
+#page-loader.page-loader.hidden,body.public-layout #page-loader.page-loader.hidden{opacity:0;pointer-events:none}
