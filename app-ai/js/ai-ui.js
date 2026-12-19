@@ -65,10 +65,18 @@ const AIUI = (() => {
     });
   }
 
-  // Désactive un bouton pendant une opération asynchrone et affiche l'erreur sans jamais masquer l'état réel.
+  // Désactive un bouton pendant une opération asynchrone et affiche la flèche BâtiSwift sans masquer l'état réel.
   async function run(btn, fn, okMsg) {
-    const label = btn ? btn.textContent : null;
-    if (btn) { btn.disabled = true; btn.textContent = 'En cours…'; }
+    const origHtml = btn ? btn.innerHTML : null;
+    if (btn) {
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      if (window.BatiSwiftLoader && window.BatiSwiftLoader.inline) {
+        btn.replaceChildren(window.BatiSwiftLoader.inline('En cours…'));
+      } else {
+        btn.textContent = 'En cours…';
+      }
+    }
     try {
       const r = await fn();
       if (okMsg) toast(okMsg, 'success');
@@ -77,12 +85,29 @@ const AIUI = (() => {
       if (!(e && e.redirecting)) toast(e.message || 'Une erreur est survenue.', 'error');
       return undefined;
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = label; }
+      if (btn) {
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        btn.innerHTML = origHtml;
+      }
     }
   }
 
   const badge = (text, kind = 'neutral') => h('span', { class: `ai-badge ai-badge-${kind}`, text });
-  const loading = (text = 'Chargement…') => h('div', { class: 'ai-loading', text });
+  const loading = (text = 'Chargement…') => {
+    if (window.BatiSwiftLoader && window.BatiSwiftLoader.block) {
+      const row = window.BatiSwiftLoader.block(text);
+      row.classList.add('ai-loading');
+      return row;
+    }
+    const VB = '277.1 29.3 440.2 440.2';
+    const D = 'M393.167664,222.135361 C395.836517,216.346741 398.299530,210.879730 400.886688,205.472107 C402.713867,201.652969 401.828064,199.600952 397.687042,197.932022 C371.438080,187.353119 345.283661,176.539017 319.130066,165.725204 C317.242554,164.944763 315.608429,163.551605 313.856476,162.443344 C313.844757,161.916824 313.833008,161.390289 313.821289,160.863770 C317.229431,159.551041 320.562012,157.976562 324.057678,156.966873 C352.697083,148.694702 381.322418,140.368225 410.038605,132.368973 C446.290100,122.270676 482.635071,112.508537 518.916992,102.518913 C545.072021,95.317589 571.193542,87.994682 597.321899,80.696877 C604.207703,78.773628 611.004883,76.496323 617.952576,74.843231 C622.967957,73.649902 623.989197,75.065216 622.519165,80.126289 C611.607910,117.691093 600.536133,155.210022 589.808777,192.827225 C579.903259,227.562531 570.469543,262.432159 560.628113,297.186035 C552.963867,324.251465 545.015015,351.236572 537.094116,378.228424 C536.680847,379.636414 535.343628,380.773224 534.436646,382.036316 C533.194336,380.848877 531.400269,379.889954 530.798584,378.437195 C526.595764,368.289734 522.621338,358.047333 518.609131,347.821472 C512.529846,332.327362 506.569031,316.785889 500.366760,301.341309 C498.244965,296.057739 496.229919,295.575500 491.793060,299.283600 C487.721344,302.686523 484.038361,306.560974 480.245728,310.290283 C457.331512,332.821869 434.296814,355.233307 411.585815,377.968109 C398.506958,391.060669 386.558197,405.158081 376.635284,420.885620 C375.511597,422.666687 373.239960,423.723511 371.500641,425.116180 C370.167511,423.183594 367.908875,421.366638 367.650604,419.299713 C365.897430,405.269684 363.767761,391.215027 363.271515,377.115112 C362.350586,350.946106 363.755157,324.846710 368.990814,299.066650 C374.345795,272.698822 382.487366,247.220078 393.167664,222.135361 z';
+    const wrap = h('div', { class: 'ai-loading bsl-loading-row', role: 'status' });
+    const sp = h('span', { class: 'bsl-arrow bsl-arrow--md', 'aria-hidden': 'true' });
+    sp.innerHTML = `<svg viewBox="${VB}" focusable="false"><path fill="currentColor" d="${D}"/></svg>`;
+    wrap.append(sp, h('span', { text }));
+    return wrap;
+  };
   const empty = (text) => h('div', { class: 'ai-empty', text });
   const field = (label, input, hint) => h('label', { class: 'ai-field' }, h('span', { text: label }), input,
     hint ? h('small', { text: hint }) : null);
@@ -145,6 +170,7 @@ const AIUI = (() => {
     initMobileSidebar();
     if (!AIAuth.init()) return;
     const container = document.getElementById('module-content');
+    container.replaceChildren(loading("Vérification des droits d'accès au module…"));
     try {
       await AIApi.checkModuleStatus(id);
     } catch (err) {

@@ -52,7 +52,7 @@
     'info':         '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
     'warning':      '<path d="M12 3l10 17H2zM12 10v5M12 17.5h.01"/>',
     'error':        '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
-    'loading':      '<path d="M12 3a9 9 0 1 0 9 9"/>',
+    'loading':      '<path d="M12 3l6 6-3 3 3 7-7-3-3 3-5-16z"/>',
     'refresh':      '<path d="M20 11a8 8 0 0 0-14-4M4 4v4h4M4 13a8 8 0 0 0 14 4M20 20v-4h-4"/>',
     'save':         '<path d="M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-6h8v6"/>',
     'lock':         '<rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',

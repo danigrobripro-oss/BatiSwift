@@ -174,11 +174,17 @@ window.handleSubscribe = async function (moduleId, btn) {
   if (!btn) return;
   const originalText = btn.innerHTML;
   btn.disabled = true;
-  btn.textContent = 'Redirection Stripe...';
+  btn.setAttribute('aria-busy', 'true');
+  if (window.BatiSwiftLoader && window.BatiSwiftLoader.inline) {
+    btn.replaceChildren(window.BatiSwiftLoader.inline('Redirection Stripe…'));
+  } else {
+    btn.textContent = 'Redirection Stripe...';
+  }
 
   try {
     const res = await AIApi.createCheckoutSession(moduleId);
     if (res.checkout_url) {
+      if (window.BatiSwiftLoader) window.BatiSwiftLoader.show({ delay: 0, min: 300, timeout: 30000 });
       window.location.href = res.checkout_url;
     } else {
       throw new Error("L'URL de paiement n'a pas été générée.");
