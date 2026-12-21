@@ -234,6 +234,28 @@
               <button id="pro-conversation-delete" class="pro-button pro-button-secondary" type="button">Supprimer</button>
             </div>
             <div id="pro-chat-history" class="pro-chat-history" aria-live="polite"></div>
+            <div id="pro-laz-connect" class="pro-chat-attachments" hidden>
+              <div>
+                <span id="pro-laz-status" class="pro-agent-notice">Laz non connecté</span>
+                <button id="pro-laz-toggle" class="pro-button pro-button-secondary" type="button">Connecter Laz</button>
+                <button id="pro-laz-disconnect" class="pro-button pro-button-secondary" type="button" hidden>Retirer le contexte Laz</button>
+              </div>
+              <label id="pro-laz-sync-row" hidden>
+                <input type="checkbox" id="pro-laz-sync-enabled" /> Synchroniser mes leads Marketplace achetés vers Laz
+              </label>
+              <form id="pro-laz-form" hidden>
+                <div>
+                  <label for="pro-laz-code">Code temporaire fourni par Laz</label>
+                  <input id="pro-laz-code" type="text" autocomplete="off" />
+                </div>
+                <div>
+                  <label for="pro-laz-company">Identifiant de l'entreprise Laz</label>
+                  <input id="pro-laz-company" type="text" autocomplete="off" />
+                </div>
+                <button id="pro-laz-submit" class="pro-button pro-button-secondary" type="submit">Connecter</button>
+                <p id="pro-laz-error" class="pro-agent-error" hidden></p>
+              </form>
+            </div>
             <form id="pro-chat-form">
               <div class="pro-chat-attachments">
                 <div>

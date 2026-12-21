@@ -643,6 +643,15 @@
 
         </div>
 
+        <div class="form-group">
+
+          <label class="form-label" for="client-consent" style="display:flex;gap:8px;align-items:flex-start;font-weight:400;">
+            <input id="client-consent" type="checkbox" style="margin-top:4px;" />
+            <span>J'autorise BâtiSwift à transmettre mon nom et mon numéro de téléphone aux artisans inscrits sur la marketplace qui achèteront ma demande de devis, afin qu'ils puissent me recontacter. Cette autorisation ne vaut pas autorisation de prospection commerciale téléphonique ou électronique.</span>
+          </label>
+
+        </div>
+
       </div>
 
       </div>
@@ -867,6 +876,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     }
 
+    // RGPD : la transmission des coordonnées aux artisans exige un
+    // consentement explicite (version general-request-v1, traçée côté serveur).
+    const consentGiven = document.getElementById('client-consent')?.checked === true;
+
+    if (!consentGiven) {
+
+      openForm(true);
+      addMsg('assistant', bsIcon('ic-warning', 16) + ' Pour être mis en relation avec un artisan, merci de cocher l’autorisation de transmission de vos coordonnées dans le formulaire.');
+
+      return;
+
+    }
+
 
 
     addMsg('user', text); input.value = ''; input.style.height = 'auto'; btn.disabled = true;
@@ -886,6 +908,8 @@ document.addEventListener('DOMContentLoaded', () => {
         adresse:   adresse,
 
         contact_pref: document.getElementById('client-contact-pref')?.value.trim() || '',
+
+        consentement_coordonnees: consentGiven,
 
       });
 
