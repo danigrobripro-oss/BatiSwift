@@ -19,6 +19,7 @@ async function loadLandingStats() {
       nom: formData.get('nom') || '',
       telephone: formData.get('telephone') || '',
       ville: formData.get('ville') || '',
+      consentement_coordonnees: formData.get('consentement_coordonnees') === 'on' || formData.get('consentement_coordonnees') === 'true',
     };
     try {
       const res = await fetch(`${API_BASE}/api/client/request`, {

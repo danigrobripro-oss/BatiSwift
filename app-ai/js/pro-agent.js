@@ -10,6 +10,16 @@
   const chatForm = document.getElementById('pro-chat-form');
   const chatDocSelect = document.getElementById('pro-chat-doc');
   const chatSiteSelect = document.getElementById('pro-chat-site');
+  const lazConnectEl = document.getElementById('pro-laz-connect');
+  const lazStatusEl = document.getElementById('pro-laz-status');
+  const lazToggleBtn = document.getElementById('pro-laz-toggle');
+  const lazDisconnectBtn = document.getElementById('pro-laz-disconnect');
+  const lazSyncRow = document.getElementById('pro-laz-sync-row');
+  const lazSyncEnabled = document.getElementById('pro-laz-sync-enabled');
+  const lazForm = document.getElementById('pro-laz-form');
+  const lazCodeInput = document.getElementById('pro-laz-code');
+  const lazCompanyInput = document.getElementById('pro-laz-company');
+  const lazErrorEl = document.getElementById('pro-laz-error');
   const autonomyForm = document.getElementById('pro-autonomy-form');
   const autonomyLevel = document.getElementById('pro-autonomy-level');
   const autonomyStatus = document.getElementById('pro-autonomy-status');
@@ -63,6 +73,12 @@
   let completedSkillCount = 0;
   let skillSummaries = [];
   let hasProAccess = false;
+
+  // Contexte de connexion Laz (code temporaire à usage unique + entreprise).
+  // Le code ne transite que vers le backend (échange serveur-à-serveur) ;
+  // il n'est jamais stocké durablement : seule l'entreprise est conservée
+  // en sessionStorage pour transmettre le contexte aux conversations.
+  const lazState = { companyId: null, authCode: null, connected: false, syncEnabled: false, expiresAt: null };
 
   const TAB_TITLES = {
     dashboard: 'Tableau de bord',
@@ -802,6 +818,110 @@
     });
   }
 
+  function storeLazCompanyId(value) {
+    try {
+      if (value) sessionStorage.setItem('batiswift_laz_company_id', value);
+      else sessionStorage.removeItem('batiswift_laz_company_id');
+    } catch (error) { /* sessionStorage indisponible : contexte en mémoire seulement */ }
+  }
+
+  function showLazError(message) {
+    if (!lazErrorEl) return;
+    lazErrorEl.hidden = !message;
+    lazErrorEl.textContent = message || '';
+  }
+
+  function renderLazStatus() {
+    if (!lazConnectEl || !lazStatusEl) return;
+    const expired = lazState.connected && lazState.expiresAt
+      && new Date(lazState.expiresAt).getTime() <= Date.now();
+    const connected = lazState.connected && !expired;
+    lazStatusEl.textContent = connected
+      ? `Laz connecté (entreprise ${lazState.companyId})${expired ? ' — session expirée, reconnectez-vous' : ''}`
+      : 'Laz non connecté';
+    if (lazDisconnectBtn) lazDisconnectBtn.hidden = !lazState.companyId;
+    if (lazSyncRow) lazSyncRow.hidden = !connected;
+    if (lazSyncEnabled) lazSyncEnabled.checked = Boolean(lazState.syncEnabled);
+  }
+
+  async function refreshLazStatus() {
+    try {
+      const data = await AIApi.get('/api/artisan/laz-sync');
+      const connections = Array.isArray(data.connections) ? data.connections : [];
+      const current = connections.find((item) => item.company_id === lazState.companyId)
+        || connections.find((item) => !item.token_expired)
+        || null;
+      if (current) {
+        lazState.connected = !current.token_expired;
+        lazState.companyId = current.company_id;
+        lazState.expiresAt = current.expires_at || null;
+        lazState.syncEnabled = Boolean(current.sync_enabled);
+        storeLazCompanyId(current.company_id);
+      } else {
+        lazState.connected = false;
+        lazState.syncEnabled = false;
+      }
+    } catch (error) {
+      lazState.connected = false;
+    }
+    renderLazStatus();
+  }
+
+  async function connectLaz(code, companyId) {
+    showLazError('');
+    try {
+      const data = await AIApi.post('/api/artisan/laz-sync/connection', {
+        laz_auth_code: code,
+        laz_company_id: companyId,
+      });
+      lazState.authCode = null;
+      lazState.companyId = companyId;
+      lazState.connected = true;
+      lazState.expiresAt = data.expires_at || null;
+      lazState.syncEnabled = Boolean(data.sync_enabled);
+      storeLazCompanyId(companyId);
+      if (lazForm) lazForm.reset();
+      if (lazForm) lazForm.hidden = true;
+      await refreshLazStatus();
+    } catch (error) {
+      showLazError(error.message || 'Connexion Laz impossible. Demandez un nouveau code dans les paramètres Laz.');
+    }
+  }
+
+  function captureLazRedirect() {
+    let params;
+    try {
+      params = new URLSearchParams(window.location.search);
+    } catch (error) {
+      return;
+    }
+    const code = params.get('laz_auth_code');
+    const company = params.get('laz_company_id');
+    if (code && company) {
+      lazState.authCode = code;
+      lazState.companyId = company;
+      // Le code est à usage unique : on le retire de l'URL immédiatement.
+      params.delete('laz_auth_code');
+      params.delete('laz_company_id');
+      const query = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        window.location.pathname + (query ? `?${query}` : '') + window.location.hash,
+      );
+      connectLaz(code, company);
+      return;
+    }
+    if (company) {
+      lazState.companyId = company;
+      storeLazCompanyId(company);
+      return;
+    }
+    try {
+      lazState.companyId = sessionStorage.getItem('batiswift_laz_company_id');
+    } catch (error) { /* pas de contexte persisté */ }
+  }
+
   async function submitChat(message, options = {}) {
     const submit = document.getElementById('pro-chat-send');
     const origSubmitHtml = submit ? submit.innerHTML : '';
@@ -829,6 +949,12 @@
       }
       if (chatSiteSelect && chatSiteSelect.value) {
         request.site_id = Number(chatSiteSelect.value);
+      }
+      if (lazState.companyId) {
+        // Le backend utilise la connexion Laz en cache ; le code temporaire
+        // n'est transmis que s'il n'a pas encore été échangé.
+        request.laz_company_id = lazState.companyId;
+        if (lazState.authCode) request.laz_auth_code = lazState.authCode;
       }
       if (options.mode === 'synthesize_results') {
         request.mode = options.mode;
@@ -1400,6 +1526,9 @@
         loadConversations(currentConversationId),
         loadDocuments(),
       ]);
+      if (lazConnectEl) lazConnectEl.hidden = false;
+      captureLazRedirect();
+      await refreshLazStatus();
       const hashTab = (window.location.hash || '').replace('#', '');
       switchTab(TAB_TITLES[hashTab] ? hashTab : 'dashboard');
     } catch (error) {
@@ -1647,6 +1776,55 @@
       showError(error, marketplaceResultsEl || resultsEl);
     }
   });
+
+  if (lazToggleBtn) {
+    lazToggleBtn.addEventListener('click', () => {
+      if (!lazForm) return;
+      lazForm.hidden = !lazForm.hidden;
+      showLazError('');
+    });
+  }
+
+  if (lazForm) {
+    lazForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const code = lazCodeInput.value.trim();
+      const company = lazCompanyInput.value.trim();
+      if (!code || !company) {
+        showLazError('Code temporaire et entreprise Laz requis.');
+        return;
+      }
+      await connectLaz(code, company);
+    });
+  }
+
+  if (lazDisconnectBtn) {
+    lazDisconnectBtn.addEventListener('click', () => {
+      // Retire le contexte local ; la révocation de l'accès se fait dans Laz.
+      lazState.companyId = null;
+      lazState.authCode = null;
+      lazState.connected = false;
+      lazState.syncEnabled = false;
+      storeLazCompanyId(null);
+      renderLazStatus();
+    });
+  }
+
+  if (lazSyncEnabled) {
+    lazSyncEnabled.addEventListener('change', async () => {
+      try {
+        await AIApi.post('/api/artisan/laz-sync/enable', {
+          enabled: lazSyncEnabled.checked,
+          laz_company_id: lazState.companyId,
+        });
+        lazState.syncEnabled = lazSyncEnabled.checked;
+        showLazError('');
+      } catch (error) {
+        lazSyncEnabled.checked = !lazSyncEnabled.checked;
+        showLazError(error.message || 'Impossible de modifier la synchronisation.');
+      }
+    });
+  }
 
   init();
 })();
