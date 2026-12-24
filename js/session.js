@@ -258,6 +258,12 @@ var Session = {
 
   logout: function() {
     this.clear();
+    // Déconnexion SSO Auth0 si le module est chargé et configuré ;
+    // sinon comportement historique (retour à l'accueil).
+    if (window.BatiSwiftAuth0 && BatiSwiftAuth0.isConfigured()) {
+      BatiSwiftAuth0.logout();
+      return;
+    }
     window.location.href = '/index.html';
   },
 

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>BâtiSwift — Connexion en cours…</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #faf7f0; color: #2b2b2b; }
+    main { max-width: 420px; margin: 15vh auto; padding: 24px; text-align: center; }
+    a { color: #7a5b1a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>BâtiSwift</h1>
+    <p id="auth0-status">Connexion en cours…</p>
+  </main>
+  <script src="/js/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/session.js"></script>
+  <script src="/js/auth0.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async function () {
+      var status = document.getElementById('auth0-status');
+      if (!BatiSwiftAuth0.isConfigured()) {
+        status.textContent = "La connexion Auth0 n'est pas configurée.";
+        return;
+      }
+      var result = await BatiSwiftAuth0.handleCallback();
+      if (result.ok) {
+        status.textContent = 'Connexion réussie ! Redirection…';
+        window.location.replace(result.returnTo || '/');
+        return;
+      }
+      if (result.error === 'association_required') {
+        // Aucun compte associé : connexion email/mot de passe puis liaison.
+        window.location.replace('/connexion.html?auth0=link');
+        return;
+      }
+      var messages = {
+        invalid_state: 'La session de connexion est invalide ou a expiré. Veuillez réessayer.',
+        missing_transaction: 'La session de connexion est introuvable. Veuillez réessayer.',
+        auth0_error: result.description || 'La connexion Auth0 a été annulée.',
+        token_exchange_failed: 'Impossible de finaliser la connexion Auth0.',
+        missing_access_token: 'Impossible de finaliser la connexion Auth0.',
+        backend_exchange_failed: 'Le service de connexion est indisponible. Veuillez réessayer.',
+        network_error: 'Connexion réseau impossible. Veuillez réessayer.'
+      };
+      status.textContent = messages[result.error] || 'Une erreur est survenue lors de la connexion.';
+      var retry = document.createElement('a');
+      retry.href = '/connexion.html';
+      retry.textContent = 'Retour à la connexion';
+      status.appendChild(document.createElement('br'));
+      status.appendChild(retry);
+    });
+  </script>
+</body>
+</html>
