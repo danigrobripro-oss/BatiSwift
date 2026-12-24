@@ -190,6 +190,10 @@
         ⏰ Votre session a expiré. Reconnectez-vous.
       </div>
       <div id="alert-login" class="alert" style="display:none"></div>
+      <div id="alert-auth0" class="alert alert-warning" style="display:none">
+        Pour lier Auth0 à votre compte existant, connectez-vous ci-dessous avec
+        votre e-mail et votre mot de passe habituels.
+      </div>
 
       <form id="form-login" novalidate data-antispam data-alert-id="alert-login">
         <div class="form-group">
@@ -213,6 +217,13 @@
         </button>
       </form>
 
+      <div id="auth0-login-block" style="display:none;margin-top:16px;text-align:center">
+        <div class="auth-subtitle" style="margin-bottom:8px">ou</div>
+        <button type="button" id="btn-auth0-login" class="btn btn-block btn-lg">
+          Continuer avec Auth0
+        </button>
+      </div>
+
       <div class="auth-link">Pas encore de compte ? <a href="/inscription.html">S'inscrire gratuitement</a></div>
       <div class="auth-link" style="margin-top:8px">
         <a href="/client.html" style="color:var(--gris)">Je suis client — Déposer une demande →</a>
@@ -229,6 +240,7 @@
 <script src="/js/session.js"></script>
 <script src="/js/main.js"></script>
 <script src="/js/anti-spam.js"></script>
+<script src="/js/auth0.js"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', async function() {
@@ -245,6 +257,29 @@ document.addEventListener('DOMContentLoaded', async function() {
   // Affiche message si session expirée
   if (new URLSearchParams(window.location.search).get('expired')) {
     document.getElementById('alert-expired').style.display = 'flex';
+  }
+
+  // ─── AUTH0 ────────────────────────────────────────────────────────
+  var auth0Params = new URLSearchParams(window.location.search);
+  var auth0LinkMode = auth0Params.get('auth0') === 'link';
+  if (auth0LinkMode) {
+    document.getElementById('alert-auth0').style.display = 'flex';
+  }
+  if (auth0Params.get('auth0') === 'unconfigured') {
+    showAlert('alert-login', "La connexion Auth0 n'est pas configurée pour le moment.", 'warning');
+  }
+  if (window.BatiSwiftAuth0 && BatiSwiftAuth0.isConfigured()) {
+    document.getElementById('auth0-login-block').style.display = 'block';
+    document.getElementById('btn-auth0-login').addEventListener('click', function() {
+      BatiSwiftAuth0.login(safeRedirect);
+    });
+  }
+  // Liaison Auth0 en attente + session déjà active : finaliser avant redirection.
+  if (auth0LinkMode && window.BatiSwiftAuth0 && Session.isLoggedIn()) {
+    var pendingLinkResult = await BatiSwiftAuth0.linkPendingAccessToken();
+    if (!pendingLinkResult.ok && !pendingLinkResult.skipped) {
+      showAlert('alert-login', 'La liaison Auth0 a échoué (' + pendingLinkResult.error + ').', 'warning');
+    }
   }
 
   // Redirige si déjà connecté selon le rôle (ou la cible interne demandée)
@@ -285,6 +320,23 @@ document.addEventListener('DOMContentLoaded', async function() {
         : (user && user.role === 'mixte' && Session.getContext() === 'client')
           ? '/client-dashboard.html'
           : '/dashboard.html');
+
+      // Si une connexion Auth0 était en attente d'association, la lier
+      // maintenant que la session par mot de passe est active.
+      if (window.BatiSwiftAuth0) {
+        var linkResult = await BatiSwiftAuth0.linkPendingAccessToken();
+        if (!linkResult.ok && !linkResult.skipped) {
+          showAlert(alertId, 'Connexion réussie, mais la liaison Auth0 a échoué (' + linkResult.error + ').', 'warning');
+          var alertEl = document.getElementById(alertId);
+          var continueLink = document.createElement('a');
+          continueLink.href = dest;
+          continueLink.textContent = 'Continuer vers mon espace →';
+          alertEl.appendChild(document.createElement('br'));
+          alertEl.appendChild(continueLink);
+          btnLoading(btn, false);
+          return;
+        }
+      }
 
       if (window.BatiSwiftLoader) window.BatiSwiftLoader.show({ delay: 0, min: 300, timeout: 30000 });
       setTimeout(function() { window.location.href = dest; }, 600);
