@@ -262,6 +262,101 @@
     resultsEl.appendChild(box);
   }
 
+  function formatLazActionStatus(status) {
+    return {
+      pending: 'En attente de confirmation',
+      executed: 'Exécutée dans Laz',
+      cancelled: 'Annulée',
+      expired: 'Expirée',
+      failed: 'Échec',
+    }[status] || status || 'Statut inconnu';
+  }
+
+  function renderLazActions(actions, container = resultsEl) {
+    if (!container || !Array.isArray(actions) || !actions.length) return;
+    let section = container.querySelector('[data-laz-actions]');
+    if (!section) {
+      section = node('section', 'pro-agent-panel');
+      section.dataset.lazActions = 'true';
+      section.appendChild(node('h4', '', 'Actions Laz et compte rendu'));
+      container.appendChild(section);
+    }
+    section.replaceChildren(node('h4', '', 'Actions Laz et compte rendu'));
+    actions.forEach((action) => {
+      const card = node('article', 'pro-skill-card');
+      const operation = action.action_type || action.operation || 'opération Laz';
+      card.appendChild(node('h5', '', `${operation} #${action.id}`));
+      const status = node('p', 'pro-agent-notice', formatLazActionStatus(action.status));
+      card.appendChild(status);
+      if (action.params && Object.keys(action.params).length) {
+        card.appendChild(node('pre', '', JSON.stringify(action.params, null, 2)));
+      }
+      if (action.status === 'pending') {
+        const controls = node('div', 'pro-chat-submit-row');
+        const confirmButton = node('button', 'pro-button', 'Confirmer l’exécution dans Laz');
+        const cancelButton = node('button', 'pro-button pro-button-secondary', 'Annuler');
+        confirmButton.type = 'button';
+        cancelButton.type = 'button';
+        controls.append(confirmButton, cancelButton);
+        card.appendChild(controls);
+        const actionStatus = node('p', 'pro-agent-notice', 'Aucune écriture n’a encore été effectuée.');
+        card.appendChild(actionStatus);
+        confirmButton.addEventListener('click', async () => {
+          confirmButton.disabled = true;
+          cancelButton.disabled = true;
+          actionStatus.className = 'pro-agent-notice';
+          actionStatus.textContent = 'Exécution dans Laz…';
+          try {
+            const data = await AIApi.post(`/api/pro/v1/actions/${encodeURIComponent(action.id)}/confirm`, {});
+            actionStatus.className = 'pro-agent-notice';
+            actionStatus.textContent = data.already_executed
+              ? 'Cette action avait déjà été exécutée. Résultat recuperé.'
+              : 'Action exécutée et enregistrée dans Laz.';
+            if (data.laz_result) {
+              card.appendChild(node('pre', '', JSON.stringify(data.laz_result, null, 2)));
+            }
+            await loadLazPendingActions();
+          } catch (error) {
+            actionStatus.className = 'pro-agent-error';
+            actionStatus.textContent = error.message || 'L’action n’a pas pu être exécutée.';
+            confirmButton.disabled = false;
+            cancelButton.disabled = false;
+          }
+        });
+        cancelButton.addEventListener('click', async () => {
+          confirmButton.disabled = true;
+          cancelButton.disabled = true;
+          try {
+            await AIApi.post(`/api/pro/v1/actions/${encodeURIComponent(action.id)}/cancel`, {});
+            actionStatus.textContent = 'Action annulée. Aucune écriture Laz.';
+            await loadLazPendingActions();
+          } catch (error) {
+            actionStatus.className = 'pro-agent-error';
+            actionStatus.textContent = error.message || 'L’action n’a pas pu être annulée.';
+            confirmButton.disabled = false;
+            cancelButton.disabled = false;
+          }
+        });
+      } else if (action.result) {
+        card.appendChild(node('p', 'pro-agent-notice', 'Résultat retourné par Laz :'));
+        card.appendChild(node('pre', '', JSON.stringify(action.result, null, 2)));
+      }
+      if (action.error) card.appendChild(node('p', 'pro-agent-error', action.error));
+      section.appendChild(card);
+    });
+  }
+
+  async function loadLazPendingActions() {
+    try {
+      const data = await AIApi.get('/api/pro/v1/actions');
+      renderLazActions(data.actions || []);
+    } catch (error) {
+      if (!resultsEl.querySelector('[data-laz-actions]')) {
+        resultsEl.appendChild(node('p', 'pro-agent-error', `Actions Laz indisponibles : ${error.message || 'erreur inconnue'}`));
+      }
+    }
+  }
+
   function renderContextResult(data) {
     const labels = {
       quotes: 'devis',
@@ -836,9 +931,11 @@
     const expired = lazState.connected && lazState.expiresAt
       && new Date(lazState.expiresAt).getTime() <= Date.now();
     const connected = lazState.connected && !expired;
-    lazStatusEl.textContent = connected
-      ? `Laz connecté (entreprise ${lazState.companyId})${expired ? ' — session expirée, reconnectez-vous' : ''}`
-      : 'Laz non connecté';
+    lazStatusEl.textContent = lazState.connected && expired
+      ? `Laz connecté (entreprise ${lazState.companyId}) — session expirée, reconnectez-vous`
+      : connected
+        ? `Laz connecté (entreprise ${lazState.companyId})`
+        : 'Laz non connecté';
     if (lazDisconnectBtn) lazDisconnectBtn.hidden = !lazState.companyId;
     if (lazSyncRow) lazSyncRow.hidden = !connected;
     if (lazSyncEnabled) lazSyncEnabled.checked = Boolean(lazState.syncEnabled);
@@ -860,9 +957,13 @@
       } else {
         lazState.connected = false;
         lazState.syncEnabled = false;
+        lazState.companyId = null;
+        lazState.expiresAt = null;
+        storeLazCompanyId(null);
       }
     } catch (error) {
       lazState.connected = false;
+      lazState.syncEnabled = false;
     }
     renderLazStatus();
   }
@@ -875,11 +976,11 @@
         laz_company_id: companyId,
       });
       lazState.authCode = null;
-      lazState.companyId = companyId;
+      lazState.companyId = data.company_id || companyId;
       lazState.connected = true;
       lazState.expiresAt = data.expires_at || null;
       lazState.syncEnabled = Boolean(data.sync_enabled);
-      storeLazCompanyId(companyId);
+      storeLazCompanyId(lazState.companyId);
       if (lazForm) lazForm.reset();
       if (lazForm) lazForm.hidden = true;
       await refreshLazStatus();
@@ -979,6 +1080,8 @@
       }
       if (data.marketplace) renderMarketplace(data.marketplace, resultsEl);
       if (data.context_used || data.context_unavailable || data.workspace) renderContextResult(data);
+      if (data.pending_action) renderLazActions([data.pending_action]);
+      await loadLazPendingActions();
       const skills = data.skills || (data.skill ? [data.skill] : []);
       const controllers = [];
       for (const skill of skills) {
@@ -1181,6 +1284,7 @@
     conversation.forEach((message) => appendMessage(message.role, message.content));
     resultsEl.replaceChildren();
     await loadConversationTasks(item.id);
+    await loadLazPendingActions();
   }
 
   async function loadConversations(selectedId) {
@@ -1799,14 +1903,27 @@
   }
 
   if (lazDisconnectBtn) {
-    lazDisconnectBtn.addEventListener('click', () => {
-      // Retire le contexte local ; la révocation de l'accès se fait dans Laz.
-      lazState.companyId = null;
-      lazState.authCode = null;
-      lazState.connected = false;
-      lazState.syncEnabled = false;
-      storeLazCompanyId(null);
-      renderLazStatus();
+    lazDisconnectBtn.addEventListener('click', async () => {
+      if (!lazState.companyId) return;
+      lazDisconnectBtn.disabled = true;
+      try {
+        await AIApi.post('/api/artisan/laz-sync/revoke', {
+          laz_company_id: lazState.companyId,
+        });
+        lazState.companyId = null;
+        lazState.authCode = null;
+        lazState.connected = false;
+        lazState.syncEnabled = false;
+        lazState.expiresAt = null;
+        storeLazCompanyId(null);
+        showLazError('');
+        await loadLazPendingActions();
+      } catch (error) {
+        showLazError(error.message || 'Révocation Laz impossible. La connexion locale est conservée.');
+      } finally {
+        lazDisconnectBtn.disabled = false;
+        renderLazStatus();
+      }
     });
   }
 
