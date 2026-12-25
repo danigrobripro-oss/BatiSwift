@@ -20,6 +20,9 @@
   const lazCodeInput = document.getElementById('pro-laz-code');
   const lazCompanyInput = document.getElementById('pro-laz-company');
   const lazErrorEl = document.getElementById('pro-laz-error');
+  const lazModulesEl = document.getElementById('pro-laz-modules');
+  const lazModulesListEl = document.getElementById('pro-laz-modules-list');
+  const lazSyncResultsEl = document.getElementById('pro-laz-sync-results');
   const autonomyForm = document.getElementById('pro-autonomy-form');
   const autonomyLevel = document.getElementById('pro-autonomy-level');
   const autonomyStatus = document.getElementById('pro-autonomy-status');
@@ -966,6 +969,93 @@
       lazState.syncEnabled = false;
     }
     renderLazStatus();
+    if (lazState.connected) {
+      loadLazModules();
+    } else if (lazModulesEl) {
+      lazModulesEl.hidden = true;
+    }
+  }
+
+  // Synchronisation Laz par module (chantier 3) : LECTURE SEULE via
+  // /api/pro/v1/laz/modules et /api/pro/v1/laz/sync/<module>. Les écritures
+  // Laz restent portées par les actions en attente avec confirmation.
+  async function loadLazModules() {
+    if (!lazModulesEl) return;
+    try {
+      const data = await AIApi.get('/api/pro/v1/laz/modules');
+      renderLazModules(data);
+    } catch (error) {
+      lazModulesEl.hidden = true;
+    }
+  }
+
+  function renderLazModules(data) {
+    if (!lazModulesListEl) return;
+    const modules = Array.isArray(data.modules) ? data.modules : [];
+    lazModulesListEl.replaceChildren();
+    for (const module of modules) {
+      const syncable = typeof LazSync !== 'undefined'
+        ? LazSync.isSynchronizable(module)
+        : module.available !== false;
+      const card = node('div', 'pro-laz-module');
+      card.appendChild(node('span', 'pro-agent-notice', module.label || module.key));
+      const btn = node(
+        'button',
+        'pro-button pro-button-secondary',
+        module.available === false ? 'Indisponible' : 'Synchroniser',
+      );
+      btn.type = 'button';
+      btn.disabled = !syncable || !lazState.connected;
+      if (module.available === false && module.reason) {
+        // Module signalé indisponible (ex. documents : pas d'API Laz
+        // documents) — la raison est exposée dans le titre du bouton.
+        btn.title = module.reason;
+      }
+      btn.addEventListener('click', () => syncLazModule(module.key));
+      card.appendChild(btn);
+      lazModulesListEl.appendChild(card);
+    }
+    lazModulesEl.hidden = false;
+  }
+
+  async function syncLazModule(key) {
+    if (!lazSyncResultsEl) return;
+    lazSyncResultsEl.replaceChildren(node('p', 'pro-agent-notice', 'Synchronisation…'));
+    try {
+      const query = lazState.companyId
+        ? `?laz_company_id=${encodeURIComponent(lazState.companyId)}`
+        : '';
+      const data = await AIApi.get(`/api/pro/v1/laz/sync/${encodeURIComponent(key)}${query}`);
+      renderLazSyncResults(data);
+    } catch (error) {
+      const reconnect = error.data && error.data.requires_laz_reconnection;
+      const companyRequired = error.data && error.data.requires_company_selection;
+      const message = companyRequired
+        ? 'Choisis l’entreprise Laz à synchroniser.'
+        : (reconnect
+          ? 'Reconnexion Laz requise pour synchroniser ce module.'
+          : (error.message || 'Synchronisation impossible.'));
+      lazSyncResultsEl.replaceChildren(node('p', 'pro-agent-error', message));
+      if (reconnect) await refreshLazStatus();
+    }
+  }
+
+  function renderLazSyncResults(data) {
+    if (!lazSyncResultsEl) return;
+    const children = [];
+    const summary = typeof LazSync !== 'undefined' ? LazSync.summarizeSync(data) : [];
+    for (const entry of summary) {
+      children.push(node('p', 'pro-agent-notice', `${entry.name} : ${entry.count} élément(s)`));
+    }
+    if (typeof LazSync !== 'undefined') {
+      for (const { field, cents } of LazSync.moneyEntries(data)) {
+        children.push(node('p', 'pro-agent-notice', `${field} : ${LazSync.formatCents(cents)}`));
+      }
+    }
+    for (const warning of (data.warnings || [])) {
+      children.push(node('p', 'pro-agent-error', `Avertissement (${warning.read}) : ${warning.reason}`));
+    }
+    lazSyncResultsEl.replaceChildren(...children);
   }
 
   async function connectLaz(code, companyId) {
