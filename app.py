@@ -12,13 +12,47 @@ Endpoints nouveaux :
 
 from flask import Flask, request, jsonify, g
 from functools import wraps
+from werkzeug.middleware.proxy_fix import ProxyFix
 import json
 import math
+import os
 import time
 import threading
 from collections import defaultdict, deque
 
 app = Flask(__name__)
+
+
+def _parse_trusted_proxy_count(raw_value):
+    """Lit TRUSTED_PROXY_COUNT en mode fail-closed (0 par défaut si absent ou invalide)."""
+    try:
+        count = int(raw_value)
+    except (TypeError, ValueError):
+        return 0
+    return count if count > 0 else 0
+
+
+def _configure_proxy(flask_app, trusted_proxy_count):
+    """Configure ProxyFix uniquement pour un nombre explicite de proxies de confiance.
+
+    Sur Render, le proxy ajoute l'IP réelle du client à droite de X-Forwarded-For.
+    Avec TRUSTED_PROXY_COUNT=0 (défaut), aucun en-tête X-Forwarded-For / X-Real-IP
+    n'est cru. Derrière un proxy unique vérifié (ex. Render), définir
+    TRUSTED_PROXY_COUNT=1 fait lire le dernier hop ajouté par le proxy, ignorant
+    tout préfixe falsifié par le client.
+    """
+    if trusted_proxy_count > 0:
+        flask_app.wsgi_app = ProxyFix(
+            flask_app.wsgi_app,
+            x_for=trusted_proxy_count,
+        )
+    return trusted_proxy_count
+
+
+TRUSTED_PROXY_COUNT = _configure_proxy(
+    app,
+    _parse_trusted_proxy_count(os.environ.get("TRUSTED_PROXY_COUNT", "0")),
+)
 
 # ==================== CONFIGURATION ANTI-SPAM ====================
 TOKEN_TTL_SECONDS = 600                  # 10 minutes (cohérence avec le frontend)
@@ -74,13 +108,11 @@ _cleanup()
 
 # ==================== UTILITAIRES ====================
 def _get_client_ip():
-    """IP client en tenant compte des proxies (Render utilise X-Forwarded-For)."""
-    xff = request.headers.get("X-Forwarded-For")
-    if xff:
-        return xff.split(",")[0].strip()
-    xri = request.headers.get("X-Real-IP")
-    if xri:
-        return xri
+    """Retourne l'IP client sans faire confiance directement aux en-têtes proxy.
+
+    La résolution X-Forwarded-For est déléguée exclusivement à Werkzeug ProxyFix
+    lorsque TRUSTED_PROXY_COUNT > 0. X-Real-IP n'est jamais lu.
+    """
     return request.remote_addr or "unknown"
 
 _FORM_ID_MAP = {

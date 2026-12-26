@@ -292,6 +292,93 @@ def test_audience_rate_limit():
     assert response.status_code == 429
 
 
+def test_parse_trusted_proxy_count_fail_closed():
+    assert backend._parse_trusted_proxy_count(None) == 0
+    assert backend._parse_trusted_proxy_count("") == 0
+    assert backend._parse_trusted_proxy_count("abc") == 0
+    assert backend._parse_trusted_proxy_count("-1") == 0
+    assert backend._parse_trusted_proxy_count("0") == 0
+    assert backend._parse_trusted_proxy_count("1") == 1
+    assert backend._parse_trusted_proxy_count("2") == 2
+
+
+def test_spoofed_proxy_headers_cannot_bypass_rate_limit_by_default():
+    client = _client()
+    # Anti-spam: varier X-Forwarded-For et X-Real-IP ne doit pas contourner la limite de 3 req/min.
+    for i in range(3):
+        resp = _post_json(
+            client,
+            "/api/artisan/register",
+            {"nom": "Test", "email": f"t{i}@t.fr", "_submit_token": f"tok_sp_00000{i}"},
+            headers={"X-Forwarded-For": f"198.51.100.{i + 1}", "X-Real-IP": f"192.0.2.{i + 1}"},
+        )
+        assert resp.status_code == 501
+    blocked = _post_json(
+        client,
+        "/api/artisan/register",
+        {"nom": "Test", "email": "t4@t.fr", "_submit_token": "tok_sp_000004"},
+        headers={"X-Forwarded-For": "198.51.100.99", "X-Real-IP": "192.0.2.99"},
+    )
+    assert blocked.status_code == 429
+
+    # Audience: varier X-Forwarded-For et X-Real-IP ne doit pas contourner la limite de 30 req/min.
+    for i in range(AUDIENCE_RATE_LIMIT_MAX_REQUESTS):
+        resp = _post_json(
+            client,
+            "/api/audience",
+            {"ts": time.time(), "events": []},
+            headers={"X-Forwarded-For": f"203.0.113.{i + 1}", "X-Real-IP": f"192.0.2.{i + 10}"},
+        )
+        assert resp.status_code == 200
+    blocked_audience = _post_json(
+        client,
+        "/api/audience",
+        {"ts": time.time(), "events": []},
+        headers={"X-Forwarded-For": "203.0.113.250", "X-Real-IP": "192.0.2.250"},
+    )
+    assert blocked_audience.status_code == 429
+
+
+def test_trusted_proxy_uses_rightmost_hop_and_ignores_spoofed_prefix():
+    original_wsgi = app.wsgi_app
+    try:
+        backend._configure_proxy(app, 1)
+        client = _client()
+        # Un client réel (203.0.113.10) falsifie le préfixe gauche à chaque requête.
+        for i in range(3):
+            resp = _post_json(
+                client,
+                "/api/artisan/register",
+                {"nom": "Test", "email": f"p{i}@t.fr", "_submit_token": f"tok_px_00000{i}"},
+                headers={
+                    "X-Forwarded-For": f"198.51.100.{i + 1}, 203.0.113.10",
+                    "X-Real-IP": f"192.0.2.{i + 1}",
+                },
+            )
+            assert resp.status_code == 501
+        blocked = _post_json(
+            client,
+            "/api/artisan/register",
+            {"nom": "Test", "email": "p4@t.fr", "_submit_token": "tok_px_000004"},
+            headers={
+                "X-Forwarded-For": "198.51.100.250, 203.0.113.10",
+                "X-Real-IP": "192.0.2.250",
+            },
+        )
+        assert blocked.status_code == 429
+
+        # Un autre client réel derrière le même proxy conserve son propre quota.
+        other_client = _post_json(
+            client,
+            "/api/artisan/register",
+            {"nom": "Test", "email": "other@t.fr", "_submit_token": "tok_px_000099"},
+            headers={"X-Forwarded-For": "203.0.113.20"},
+        )
+        assert other_client.status_code == 501
+    finally:
+        app.wsgi_app = original_wsgi
+
+
 def test_audience_counters_expire():
     client = _client()
     response = _post_json(
@@ -394,6 +481,9 @@ if __name__ == "__main__":
         test_audience_rejects_malformed_and_oversized_requests,
         test_audience_rejects_oversized_batches_and_invalid_values,
         test_audience_rate_limit,
+        test_parse_trusted_proxy_count_fail_closed,
+        test_spoofed_proxy_headers_cannot_bypass_rate_limit_by_default,
+        test_trusted_proxy_uses_rightmost_hop_and_ignores_spoofed_prefix,
         test_audience_counters_expire,
         test_audience_paths_match_frontend,
         test_audience_no_personal_data_stored,
