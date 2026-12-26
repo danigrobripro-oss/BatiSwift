@@ -238,7 +238,7 @@
               <div>
                 <span id="pro-laz-status" class="pro-agent-notice">Laz non connecté</span>
                 <button id="pro-laz-toggle" class="pro-button pro-button-secondary" type="button">Connecter Laz</button>
-                <button id="pro-laz-disconnect" class="pro-button pro-button-secondary" type="button" hidden>Retirer le contexte Laz</button>
+                <button id="pro-laz-disconnect" class="pro-button pro-button-secondary" type="button" hidden>Révoquer et retirer Laz</button>
               </div>
               <label id="pro-laz-sync-row" hidden>
                 <input type="checkbox" id="pro-laz-sync-enabled" /> Synchroniser mes leads Marketplace achetés vers Laz
@@ -255,6 +255,11 @@
                 <button id="pro-laz-submit" class="pro-button pro-button-secondary" type="submit">Connecter</button>
                 <p id="pro-laz-error" class="pro-agent-error" hidden></p>
               </form>
+              <div id="pro-laz-modules" hidden>
+                <span class="pro-agent-notice">Synchronisation Laz par module (lecture seule — les écritures passent par une confirmation)</span>
+                <div id="pro-laz-modules-list"></div>
+                <div id="pro-laz-sync-results" aria-live="polite"></div>
+              </div>
             </div>
             <form id="pro-chat-form">
               <div class="pro-chat-attachments">
@@ -457,6 +462,7 @@
   <script src="js/ai-api.js"></script>
   <script src="js/ai-auth.js"></script>
   <script src="js/ai-dashboard.js"></script>
+  <script src="js/laz-sync.js"></script>
   <script src="js/pro-agent.js"></script>
   <script src="../js/batiswift-animations.js" defer></script>
 </body>

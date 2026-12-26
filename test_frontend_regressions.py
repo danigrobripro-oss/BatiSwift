@@ -67,3 +67,20 @@ def test_audience_tracking_requires_and_respects_optional_consent() -> None:
     assert "isCookieConsented('audience')" in audience
     assert "document.addEventListener('cookie:consent'" in audience
     assert "disable();" in audience
+
+
+def test_pro_laz_actions_expose_confirmation_cancellation_and_results() -> None:
+    source = (ROOT / "app-ai/js/pro-agent.js").read_text(encoding="utf-8-sig")
+    assert "/api/pro/v1/actions" in source
+    assert "/confirm" in source
+    assert "/cancel" in source
+    assert "loadLazPendingActions" in source
+    assert "laz_result" in source
+
+
+def test_laz_disconnect_revokes_server_side_before_clearing_context() -> None:
+    source = (ROOT / "app-ai/js/pro-agent.js").read_text(encoding="utf-8-sig")
+    revoke = source.index("AIApi.post('/api/artisan/laz-sync/revoke'")
+    clear = source.index("lazState.companyId = null", revoke)
+    assert revoke < clear
+    assert "Révocation Laz impossible" in source
