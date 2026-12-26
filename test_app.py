@@ -6,7 +6,19 @@ import json
 import sys
 import time
 
-from app import app, _rate_lock, _rate_records, _token_lock, _token_meta, _used_tokens
+import app as backend
+from app import (
+    AUDIENCE_MAX_BODY_BYTES,
+    AUDIENCE_MAX_EVENTS,
+    AUDIENCE_RATE_LIMIT_MAX_REQUESTS,
+    AUDIENCE_RETENTION_SECONDS,
+    app,
+    _rate_lock,
+    _rate_records,
+    _token_lock,
+    _token_meta,
+    _used_tokens,
+)
 
 
 # ─── FIXTURE ───
@@ -17,6 +29,9 @@ def _client():
     with _token_lock:
         _used_tokens.clear()
         _token_meta.clear()
+    with backend._audience_lock:
+        backend._audience_counters.clear()
+        backend._audience_window_started = time.time()
     return app.test_client()
 
 
@@ -105,20 +120,27 @@ def test_get_routes_not_antispam_protected():
 
 # ─── MESURE D'AUDIENCE ───
 def test_audience_endpoint_accepts_events():
-    """POST /api/audience accepte des événements anonymisés → 200"""
+    """POST /api/audience agrège seulement les événements autorisés."""
     client = _client()
     payload = {
         "ts": time.time(),
         "events": [
-            {"t": "pageview", "p": "/inscription.html", "r": "", "w": 1920, "h": 1080, "ua": "Mozilla/5.0", "ts": time.time()},
-            {"t": "event", "en": "click_cta", "p": "/tarifs.html", "ts": time.time()},
+            {"t": "pageview", "p": "/inscription.html", "ts": time.time()},
+            {"t": "event", "en": "click_cta", "ts": time.time()},
+            {"t": "session", "p": "/tarifs.html", "d": 1000, "ts": time.time()},
         ],
     }
     resp = _post_json(client, "/api/audience", payload)
     assert resp.status_code == 200, f"Attendu 200, obtenu {resp.status_code}"
     data = resp.get_json()
     assert data["ok"] is True
-    assert data["received"] == 2
+    assert data["received"] == 3
+    assert backend._audience_counters == {
+        "pageview": 1,
+        "click_cta": 1,
+        "session": 1,
+    }
+    assert all(isinstance(value, int) for value in backend._audience_counters.values())
 
 
 def test_audience_endpoint_empty_events():
@@ -135,6 +157,176 @@ def test_audience_endpoint_invalid_format():
     client = _client()
     resp = _post_json(client, "/api/audience", {"ts": time.time(), "events": "non-liste"})
     assert resp.status_code == 400
+
+
+def test_audience_rejects_personal_or_unexpected_fields():
+    client = _client()
+    invalid_events = [
+        {"t": "pageview", "p": "/inscription.html", "r": "https://example.test", "ts": time.time()},
+        {"t": "pageview", "p": "/inscription.html", "ua": "Mozilla/5.0", "ts": time.time()},
+        {"t": "event", "en": "click_cta", "email": "alice@example.test", "ts": time.time()},
+        {"t": "event", "en": "click_cta", "p": "/tarifs.html", "ts": time.time()},
+        {"t": "pageview", "p": "/inscription.html?token=secret", "ts": time.time()},
+        {"t": "pageview", "p": "/inscription.html#fragment", "ts": time.time()},
+        {"t": "pageview", "p": "https://example.test/inscription.html", "ts": time.time()},
+        {"t": "event", "en": "unknown_event", "ts": time.time()},
+        {"t": "pageview", "p": "/inscription.html", "consent": True, "ts": time.time()},
+    ]
+    for event in invalid_events:
+        response = _post_json(client, "/api/audience", {"ts": time.time(), "events": [event]})
+        assert response.status_code == 400, event
+    assert backend._audience_counters == {}
+
+
+def test_audience_rejects_top_level_consent_and_duplicate_keys():
+    client = _client()
+    response = _post_json(
+        client,
+        "/api/audience",
+        {"ts": time.time(), "events": [], "consent": True},
+    )
+    assert response.status_code == 400
+    response = client.post(
+        "/api/audience",
+        data='{"ts": 1, "ts": 2, "events": []}',
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+    response = client.post(
+        "/api/audience",
+        data='{"ts": 1, "events": [{"t": "pageview", "t": "event", "ts": 1}]}',
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+    response = client.post(
+        "/api/audience",
+        data='{"ts": NaN, "events": []}',
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+    response = client.post(
+        "/api/audience",
+        data='{"ts": Infinity, "events": []}',
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+
+
+def test_audience_batch_rejection_is_atomic():
+    client = _client()
+    # Un événement valide initial est comptabilisé.
+    ok_resp = _post_json(
+        client,
+        "/api/audience",
+        {"ts": time.time(), "events": [{"t": "pageview", "ts": time.time()}]},
+    )
+    assert ok_resp.status_code == 200
+    assert backend._audience_counters == {"pageview": 1}
+
+    # Un lot mixte (valide + invalide) est intégralement rejeté.
+    mixed_resp = _post_json(
+        client,
+        "/api/audience",
+        {
+            "ts": time.time(),
+            "events": [
+                {"t": "pageview", "p": "/index.html", "ts": time.time()},
+                {"t": "event", "en": "click_cta", "extra": "interdit", "ts": time.time()},
+            ],
+        },
+    )
+    assert mixed_resp.status_code == 400
+    assert backend._audience_counters == {"pageview": 1}
+
+
+def test_audience_rejects_malformed_and_oversized_requests():
+    client = _client()
+    response = client.post("/api/audience", data="{}", content_type="text/plain")
+    assert response.status_code == 415
+    response = client.post(
+        "/api/audience",
+        data="{not-json",
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+    response = client.post(
+        "/api/audience",
+        data=b" " * (AUDIENCE_MAX_BODY_BYTES + 1),
+        content_type="application/json",
+    )
+    assert response.status_code == 413
+
+
+def test_audience_rejects_oversized_batches_and_invalid_values():
+    client = _client()
+    exact_max = [
+        {"t": "pageview", "ts": time.time()}
+        for _ in range(AUDIENCE_MAX_EVENTS)
+    ]
+    ok_response = _post_json(client, "/api/audience", {"ts": time.time(), "events": exact_max})
+    assert ok_response.status_code == 200
+    assert ok_response.get_json()["received"] == AUDIENCE_MAX_EVENTS
+    too_many = [
+        {"t": "pageview", "ts": time.time()}
+        for _ in range(AUDIENCE_MAX_EVENTS + 1)
+    ]
+    response = _post_json(client, "/api/audience", {"ts": time.time(), "events": too_many})
+    assert response.status_code == 400
+    invalid_events = [
+        {"t": "pageview", "ts": True},
+        {"t": "session", "d": -1, "ts": time.time()},
+        {"t": "session", "d": 86400001, "ts": time.time()},
+        {"t": "session", "d": 1, "ts": time.time(), "extra": "x"},
+    ]
+    for event in invalid_events:
+        response = _post_json(client, "/api/audience", {"ts": time.time(), "events": [event]})
+        assert response.status_code == 400
+
+
+def test_audience_rate_limit():
+    client = _client()
+    for _ in range(AUDIENCE_RATE_LIMIT_MAX_REQUESTS):
+        response = _post_json(client, "/api/audience", {"ts": time.time(), "events": []})
+        assert response.status_code == 200
+    response = _post_json(client, "/api/audience", {"ts": time.time(), "events": []})
+    assert response.status_code == 429
+
+
+def test_audience_counters_expire():
+    client = _client()
+    response = _post_json(
+        client,
+        "/api/audience",
+        {"ts": time.time(), "events": [{"t": "pageview", "ts": time.time()}]},
+    )
+    assert response.status_code == 200
+    with backend._audience_lock:
+        backend._audience_window_started = time.time() - (AUDIENCE_RETENTION_SECONDS + 1)
+    response = _post_json(
+        client,
+        "/api/audience",
+        {"ts": time.time(), "events": [{"t": "session", "d": 10, "ts": time.time()}]},
+    )
+    assert response.status_code == 200
+    assert backend._audience_counters == {"session": 1}
+
+    # Vérifie que _cleanup_audience purge aussi les compteurs expirés sans nouvelle requête.
+    with backend._audience_lock:
+        backend._audience_window_started = time.time() - (AUDIENCE_RETENTION_SECONDS + 1)
+    backend._cleanup_audience(time.time())
+    assert backend._audience_counters == {}
+
+
+def test_audience_paths_match_frontend():
+    from pathlib import Path
+    import re
+
+    source = (Path(__file__).parent / "js" / "audience.js").read_text(encoding="utf-8")
+    pages_block = source.split("var SAFE_PAGES = new Set([", 1)[1].split("]);", 1)[0]
+    frontend_paths = set(re.findall(r"'([^']+)'", pages_block))
+    assert frontend_paths == backend._AUDIENCE_PATHS
+    batch_match = re.search(r"var MAX_BATCH = (\d+);", source)
+    assert batch_match is not None and int(batch_match.group(1)) <= AUDIENCE_MAX_EVENTS
 
 
 def test_audience_no_personal_data_stored():
@@ -187,6 +379,8 @@ def test_audience_client_drops_sensitive_url_parts_and_identifiers():
 if __name__ == "__main__":
     tests = [
         test_register_without_token_rejected,
+        test_registration_form_requires_12_character_password,
+        test_register_rejects_malformed_token,
         test_register_with_valid_token_accepted,
         test_register_token_replay_rejected,
         test_rate_limiting,
@@ -194,6 +388,14 @@ if __name__ == "__main__":
         test_audience_endpoint_accepts_events,
         test_audience_endpoint_empty_events,
         test_audience_endpoint_invalid_format,
+        test_audience_rejects_personal_or_unexpected_fields,
+        test_audience_rejects_top_level_consent_and_duplicate_keys,
+        test_audience_batch_rejection_is_atomic,
+        test_audience_rejects_malformed_and_oversized_requests,
+        test_audience_rejects_oversized_batches_and_invalid_values,
+        test_audience_rate_limit,
+        test_audience_counters_expire,
+        test_audience_paths_match_frontend,
         test_audience_no_personal_data_stored,
         test_audience_client_drops_sensitive_url_parts_and_identifiers,
     ]

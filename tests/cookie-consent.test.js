@@ -350,3 +350,24 @@ test('une ancienne préférence acceptée active l’audience au chargement', as
   assert.equal(fetchCalls.length, 1);
   await flushPromises();
 });
+
+test('les lots audience envoyés restent limités à 20 événements', async () => {
+  const { context, fetchCalls } = makeContext({ initialConsent: { essential: true, audience: true } });
+  loadConsent(context);
+  loadAudience(context);
+  for (let i = 0; i < 25; i += 1) {
+    context.BatiSwiftAudience.track('click_cta');
+  }
+  await flushPromises();
+  assert.ok(fetchCalls.length >= 1);
+  for (const call of fetchCalls) {
+    const payload = JSON.parse(call.options.body);
+    assert.ok(payload.events.length <= 20, `lot trop grand: ${payload.events.length}`);
+  }
+  context.BatiSwiftAudience.flush();
+  await flushPromises();
+  for (const call of fetchCalls) {
+    const payload = JSON.parse(call.options.body);
+    assert.ok(payload.events.length <= 20, `lot trop grand: ${payload.events.length}`);
+  }
+});

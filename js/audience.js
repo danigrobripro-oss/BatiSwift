@@ -11,7 +11,9 @@
 
   var ENDPOINT = '/api/audience';
   var BATCH_INTERVAL_MS = 30000;
-  var MAX_QUEUE = 50;
+  var MAX_BATCH = 20;
+  var MAX_QUEUE = 20;
+  var MAX_SESSION_DURATION_MS = 86400000;
   var SAFE_PAGES = new Set([
     '/', '/index.html', '/404.html', '/achats.html', '/aide.html',
     '/artisan.html', '/artisan-public.html', '/carte.html', '/carte-client.html',
@@ -85,7 +87,7 @@
 
   function flush() {
     if (!consented || activeRequest || queue.length === 0) return;
-    var batch = queue.splice(0, queue.length);
+    var batch = queue.splice(0, MAX_BATCH);
     var generation = consentGeneration;
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var requestState = { controller: controller };
@@ -139,7 +141,7 @@
 
     window.addEventListener('beforeunload', function() {
       if (!consented) return;
-      var duration = Date.now() - pageStartTime;
+      var duration = Math.min(MAX_SESSION_DURATION_MS, Math.max(0, Date.now() - pageStartTime));
       var sessionEvent = { t: 'session', d: duration, ts: Date.now() };
       var path = safePagePath();
       if (path) sessionEvent.p = path;
