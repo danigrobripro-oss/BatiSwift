@@ -90,6 +90,34 @@ def run():
 
             def handle_route(route):
                 url = route.request.url
+                if url == "http://localhost:8000/api/audience":
+                    if route.request.method == "OPTIONS":
+                        route.fulfill(
+                            status=204,
+                            headers={
+                                "Access-Control-Allow-Origin": base_url,
+                                "Access-Control-Allow-Methods": "POST, OPTIONS",
+                                "Access-Control-Allow-Headers": "Content-Type",
+                            },
+                        )
+                        return
+                    if route.request.method == "POST":
+                        body = route.request.post_data or ""
+                        audience_requests.append(body)
+                        # Validate and aggregate via the real Flask /api/audience handler.
+                        with backend.app.test_client() as client:
+                            resp = client.post(
+                                "/api/audience",
+                                data=body,
+                                content_type="application/json",
+                            )
+                        route.fulfill(
+                            status=resp.status_code,
+                            content_type="application/json",
+                            body=resp.get_data(as_text=True),
+                            headers={"Access-Control-Allow-Origin": base_url},
+                        )
+                        return
                 if url.startswith(base_url):
                     if url.endswith("/api/audience") and route.request.method == "POST":
                         audience_requests.append(route.request.post_data or "")

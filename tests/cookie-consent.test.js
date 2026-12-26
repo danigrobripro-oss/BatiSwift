@@ -371,3 +371,17 @@ test('les lots audience envoyés restent limités à 20 événements', async () 
     assert.ok(payload.events.length <= 20, `lot trop grand: ${payload.events.length}`);
   }
 });
+
+test('l’audience utilise CONFIG.API_URL et n’envoie aucun credential ni jeton', async () => {
+  const { context, fetchCalls } = makeContext({ initialConsent: { essential: true, audience: true } });
+  context.CONFIG = { API_URL: 'https://agent-btp.onrender.com/' };
+  loadConsent(context);
+  loadAudience(context);
+  context.BatiSwiftAudience.flush();
+  await flushPromises();
+  assert.equal(fetchCalls.length, 1);
+  assert.equal(fetchCalls[0].url, 'https://agent-btp.onrender.com/api/audience');
+  assert.equal(fetchCalls[0].options.credentials, 'omit');
+  assert.equal(fetchCalls[0].options.headers.Authorization, undefined);
+  assert.equal(Object.prototype.hasOwnProperty.call(JSON.parse(fetchCalls[0].options.body), '_submit_token'), false);
+});

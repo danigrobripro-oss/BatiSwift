@@ -9,11 +9,21 @@
   if (window.BatiSwiftAudienceLoaded) return;
   window.BatiSwiftAudienceLoaded = true;
 
-  var ENDPOINT = '/api/audience';
+  var ENDPOINT_PATH = '/api/audience';
   var BATCH_INTERVAL_MS = 30000;
   var MAX_BATCH = 20;
   var MAX_QUEUE = 20;
   var MAX_SESSION_DURATION_MS = 86400000;
+
+  function resolveEndpoint() {
+    var base = '';
+    if (typeof CONFIG !== 'undefined' && CONFIG && typeof CONFIG.API_URL === 'string') {
+      base = CONFIG.API_URL;
+    } else if (window.CONFIG && typeof window.CONFIG.API_URL === 'string') {
+      base = window.CONFIG.API_URL;
+    }
+    return (base ? base.replace(/\/+$/, '') : '') + ENDPOINT_PATH;
+  }
   var SAFE_PAGES = new Set([
     '/', '/index.html', '/404.html', '/achats.html', '/aide.html',
     '/artisan.html', '/artisan-public.html', '/carte.html', '/carte-client.html',
@@ -103,7 +113,7 @@
 
     var request;
     try {
-      request = fetch(ENDPOINT, options);
+      request = fetch(resolveEndpoint(), options);
     } catch (e) {
       activeRequest = null;
       if (consented && generation === consentGeneration) queue = batch.concat(queue);
