@@ -178,7 +178,9 @@ def test_audience_client_drops_sensitive_url_parts_and_identifiers():
     assert "to: href" not in source
     assert "Object.assign({ t: 'event'" not in source
     assert "if (!consented || !SAFE_EVENTS.has(name)) return;" in source
-    assert "if (consented) queue = batch.concat(queue);" in source
+    assert "activeRequest.controller.abort();" in source
+    assert "queue = [];" in source
+    assert "generation === consentGeneration" in source
 
 
 # ─── RUN ───
