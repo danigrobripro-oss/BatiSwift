@@ -5,7 +5,7 @@
    Palette : Violet & Gris - Architectural Premium (Nouvelle Identite Visuelle 2026)
    ============================================================ */
 
-   @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+   @import url('../assets/fonts/fonts.css');
    @import url('../icons.css');
 
    /* ---- VARIABLES GLOBALES (Nouvelle Identité Violet & Gris 2026) ---- */

@@ -1,49 +1,84 @@
 /**
- * BâtiSwift — Gestionnaire de consentement Cookies & Traceurs (Conforme RGPD / CNIL)
+ * BâtiSwift — Gestionnaire de consentement Cookies & Traceurs.
  * Gère le consentement par catégorie : essentiel (toujours activé) et audience (optionnel).
  */
 (function() {
-  var STORAGE_KEY = 'batiswift_cookie_consent';
+  'use strict';
 
-  var CATEGORIES = {
-    essential: true,      // toujours activé, ne nécessite pas de consentement
-    audience: false       // nécessite le consentement de l'utilisateur
-  };
+  if (window.BatiSwiftCookieConsentLoaded) return;
+  window.BatiSwiftCookieConsentLoaded = true;
+
+  var STORAGE_KEY = 'batiswift_cookie_consent';
+  var CONSENT_VERSION = '1.0';
+  var lastFocusedElement = null;
+
+  function normalizeCategories(value) {
+    if (!value || typeof value !== 'object') return null;
+    var source = value.categories && typeof value.categories === 'object'
+      ? value.categories
+      : value;
+    if (typeof source.audience !== 'boolean') return null;
+    return { essential: true, audience: source.audience };
+  }
 
   function getConsent() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
-      return JSON.parse(raw);
-    } catch(e) {
+      var parsed = JSON.parse(raw);
+      var categories = normalizeCategories(parsed);
+      if (!categories) return null;
+      return {
+        essential: true,
+        audience: categories.audience,
+        version: parsed && typeof parsed.version === 'string' ? parsed.version : null,
+        date: parsed && typeof parsed.date === 'string' ? parsed.date : null
+      };
+    } catch (e) {
       return null;
     }
   }
 
-  function setConsent(categories) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(categories));
-    } catch(e) {}
+  function removeBanner() {
     var banner = document.getElementById('batiswift-cookie-banner');
-    if (banner) {
-      banner.style.opacity = '0';
-      setTimeout(function() {
-        if (banner.parentNode) banner.parentNode.removeChild(banner);
-      }, 300);
+    if (banner && banner.parentNode) banner.parentNode.removeChild(banner);
+  }
+
+  function closeBanner() {
+    removeBanner();
+    if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+      lastFocusedElement.focus();
     }
-    document.dispatchEvent(new CustomEvent('cookie:consent', { detail: { consent: categories } }));
+    lastFocusedElement = null;
+  }
+
+  function setConsent(categories) {
+    var normalized = normalizeCategories(categories);
+    if (!normalized) return;
+    var consent = {
+      essential: true,
+      audience: normalized.audience,
+      version: CONSENT_VERSION,
+      date: new Date().toISOString()
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(consent));
+    } catch (e) {}
+    document.dispatchEvent(new CustomEvent('cookie:consent', {
+      detail: { consent: consent }
+    }));
+    closeBanner();
   }
 
   function isConsented(category) {
-    var consent = getConsent();
-    if (!consent) return false;
     if (category === 'essential') return true;
-    return !!consent[category];
+    var consent = getConsent();
+    return !!consent && consent.audience === true;
   }
 
   window.openCookieSettings = function() {
-    var existing = document.getElementById('batiswift-cookie-banner');
-    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+    lastFocusedElement = document.activeElement;
+    removeBanner();
     createBanner(true);
   };
 
@@ -54,12 +89,14 @@
   function createBanner(isExplicit) {
     var consent = getConsent();
     if (consent && !isExplicit) return;
+    removeBanner();
 
     var banner = document.createElement('div');
     banner.id = 'batiswift-cookie-banner';
     banner.setAttribute('role', 'dialog');
-    banner.setAttribute('aria-live', 'polite');
-    banner.setAttribute('aria-label', 'Gestion du consentement aux cookies');
+    banner.setAttribute('aria-labelledby', 'batiswift-cookie-title');
+    banner.setAttribute('aria-describedby', 'batiswift-cookie-description');
+    banner.setAttribute('tabindex', '-1');
     banner.style.cssText = [
       'position:fixed',
       'bottom:20px',
@@ -76,31 +113,36 @@
       'z-index:99999',
       'font-family:system-ui,-apple-system,sans-serif',
       'font-size:0.92rem',
-      'line-height:1.5',
-      'transition:opacity 0.3s ease, transform 0.3s ease',
-      'transform:translateY(0)'
+      'line-height:1.5'
     ].join(';');
 
     var audienceChecked = !!(consent && consent.audience === true);
+    var currentChoice = consent
+      ? (consent.audience ? 'Choix actuel : mesure d’audience acceptée.' : 'Choix actuel : mesure d’audience refusée.')
+      : '';
+    var buttonStyle = 'background:transparent;border:1px solid rgba(255,255,255,0.35);color:#fff;padding:10px 16px;border-radius:6px;cursor:pointer;font-size:0.88rem;font-weight:600;min-height:44px';
 
     banner.innerHTML = [
-      '<div style="font-weight:700;margin-bottom:8px;font-size:1rem;display:flex;align-items:center;gap:8px">',
-      '  <span style="font-size:1.2rem">🍪</span> Respect de votre vie privée',
+      '<div id="batiswift-cookie-title" style="font-weight:700;margin-bottom:8px;font-size:1rem">',
+      '  Respect de votre vie privée',
       '</div>',
-      '<div style="color:rgba(255,255,255,0.85);margin-bottom:16px">',
-      '  BâtiSwift utilise des cookies essentiels au bon fonctionnement du site et, avec votre accord, des traceurs de mesure d\u2019audience anonymis\u00e9e pour perfectionner nos services.',
-      '  Pour en savoir plus, consultez notre <a href="/politique-confidentialite.html#cookies" style="color:var(--bleu,#a77df5);text-decoration:underline">Politique de Confidentialit\u00e9</a>.',
+      '<div id="batiswift-cookie-description" style="color:rgba(255,255,255,0.85);margin-bottom:16px">',
+      '  BâtiSwift utilise des traceurs essentiels au bon fonctionnement du site et, avec votre accord, des traceurs de mesure d’audience.',
+      '  Vous pouvez modifier ou retirer votre choix à tout moment via « Gestion des cookies ».',
+      '  Pour en savoir plus, consultez notre <a href="/politique-confidentialite.html#cookies" style="color:var(--bleu,#a77df5);text-decoration:underline">Politique de Confidentialité</a>.',
       '</div>',
+      currentChoice ? '<p style="margin:0 0 12px;color:rgba(255,255,255,0.85)">' + currentChoice + '</p>' : '',
       '<div style="margin-bottom:16px;padding:12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06)">',
       '  <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:0.88rem;color:#fff;margin:0">',
-      '    <input type="checkbox" id="cookie-audience" style="accent-color:var(--bleu,#7138d5);width:16px;height:16px;margin:0" ' + (audienceChecked ? 'checked' : '') + '>',
-      '    <span>Autoriser les traceurs de mesure d\u2019audience (anonymis\u00e9s)</span>',
+      '    <input type="checkbox" id="cookie-audience" style="accent-color:var(--bleu,#7138d5);width:18px;height:18px;margin:0" ' + (audienceChecked ? 'checked' : '') + '>',
+      '    <span>Autoriser les traceurs de mesure d’audience</span>',
       '  </label>',
       '</div>',
       '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end">',
-      '  <button type="button" id="cookie-customize" style="background:transparent;border:1px solid rgba(255,255,255,0.25);color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:0.88rem;font-weight:600">Personnaliser</button>',
-      '  <button type="button" id="cookie-refuse" style="background:transparent;border:1px solid rgba(255,255,255,0.25);color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:0.88rem;font-weight:600">Tout refuser</button>',
-      '  <button type="button" id="cookie-accept" style="background:var(--bleu,#7138d5);border:none;color:#fff;padding:8px 18px;border-radius:6px;cursor:pointer;font-size:0.88rem;font-weight:600">Tout accepter</button>',
+      '  <button type="button" id="cookie-customize" style="' + buttonStyle + '">Personnaliser</button>',
+      '  <button type="button" id="cookie-refuse" style="' + buttonStyle + '">Tout refuser</button>',
+      '  <button type="button" id="cookie-accept" style="' + buttonStyle + '">Tout accepter</button>',
+      isExplicit && consent ? '<button type="button" id="cookie-close" style="' + buttonStyle + '">Fermer</button>' : '',
       '</div>'
     ].join('');
 
@@ -116,6 +158,22 @@
       var audience = document.getElementById('cookie-audience').checked;
       setConsent({ essential: true, audience: audience });
     });
+    var closeButton = document.getElementById('cookie-close');
+    if (closeButton) {
+      closeButton.addEventListener('click', closeBanner);
+    }
+    banner.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && isExplicit) {
+        event.preventDefault();
+        closeBanner();
+      }
+    });
+
+    if (isExplicit) {
+      var acceptButton = document.getElementById('cookie-accept');
+      if (acceptButton) acceptButton.focus();
+      else banner.focus();
+    }
   }
 
   if (document.readyState === 'loading') {

@@ -1,3 +1,4 @@
+```yaml
 name: CI
 
 on:
@@ -10,24 +11,63 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest
+
       - name: Check Python syntax
-        run: python -m py_compile app.py test_app.py test_frontend_regressions.py test_laz_sync_frontend.py
+        run: |
+          python -m py_compile app.py test_app.py test_frontend_regressions.py test_laz_sync_frontend.py
+
       - name: Run Python tests
-        run: python -m pytest -q test_app.py test_frontend_regressions.py test_laz_sync_frontend.py
+        run: |
+          python -m pytest -q test_app.py test_frontend_regressions.py test_laz_sync_frontend.py
+
   javascript:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+
       - name: Run JavaScript tests
         run: node --test tests/*.test.js
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout Agent BTP at validated commit
+        uses: actions/checkout@v4
+        with:
+          repository: danigrobripro-oss/agent-btp
+          ref: 9ad6a98e230fab64ec7f3ce258df74f3ea0358b5
+          path: agent-btp
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install E2E dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r agent-btp/requirements.txt playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Run RGPD browser E2E tests
+        env:
+          AGENT_BTP_PATH: ${{ github.workspace }}/agent-btp
+        run: python tests/e2e_rgpd.py
+```
+
