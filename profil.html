@@ -173,26 +173,35 @@ document.addEventListener('DOMContentLoaded', async function() {
   const user = await Session.requireRole('artisan');
   if (!user) return;
 
-  const API_BASE = "https://agent-btp.onrender.com";
-  const TOKEN_KEY = "batiswift-artisan-token";
-  const token = localStorage.getItem(TOKEN_KEY);
+  const API_BASE = CONFIG.API_URL;
+  const token = localStorage.getItem(CONFIG.TOKEN_KEY);
 
   if (!token) {
     window.location.href = "/connexion.html";
+    return;
+  }
+
+  function setStatus(iconName, text, color) {
+    const el = document.getElementById('profile-status');
+    el.innerHTML = bsIcon(iconName, 16) + ' ';
+    el.appendChild(document.createTextNode(text));
+    el.style.color = color;
   }
 
   async function loadProfile() {
     try {
       const res = await fetch(`${API_BASE}/api/me`, { headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' } });
-      if (!res.ok) throw new Error('Erreur');
+      if (!res.ok) throw new Error('Erreur serveur ' + res.status);
       const data = await res.json();
-      document.getElementById('prof-name').value = data.name || '';
-      document.getElementById('prof-email').value = data.email || '';
-      document.getElementById('prof-phone').value = data.phone || '';
-      document.getElementById('prof-trade').value = data.trade || '';
-      document.getElementById('prof-zone').value = (data.zones || []).join(', ');
+      const profile = data.artisan || data;
+      document.getElementById('prof-name').value = profile.name || profile.nom || '';
+      document.getElementById('prof-email').value = profile.email || '';
+      document.getElementById('prof-phone').value = profile.phone || profile.telephone || '';
+      document.getElementById('prof-trade').value = profile.trade || profile.specialite || '';
+      document.getElementById('prof-zone').value = (profile.zones || (profile.ville ? [profile.ville] : [])).join(', ');
     } catch (e) {
       console.error('Erreur chargement profil', e);
+      setStatus('ic-error', 'Impossible de charger le profil : ' + e.message, '#ff2d7a');
     }
   }
 
@@ -208,17 +217,19 @@ document.addEventListener('DOMContentLoaded', async function() {
     if (typeof btnLoading === 'function') btnLoading(submitBtn, true, null, 'Enregistrement…');
 
     try {
+      const antiSpamToken = (window.BatiSwiftAntiSpam && window.BatiSwiftAntiSpam.getToken()) || undefined;
+      const body = { phone, name, trade, zones };
+      if (antiSpamToken) body._submit_token = antiSpamToken;
       const res = await fetch(`${API_BASE}/api/artisan/settings`, {
-          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-        method: 'POST',
-        body: JSON.stringify({ phone, name, trade, zones })
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        method: 'PUT',
+        body: JSON.stringify(body)
       });
-      if (!res.ok) throw new Error('Erreur');
-      document.getElementById('profile-status').innerHTML = bsIcon('ic-check',16) + ' Profil mis à jour !';
-      document.getElementById('profile-status').style.color = '#2ecc71';
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ('Erreur serveur ' + res.status));
+      setStatus('ic-check', 'Profil mis à jour !', '#2ecc71');
     } catch (e) {
-      document.getElementById('profile-status').innerHTML = bsIcon('ic-error',16) + ' Erreur : ' + e.message;
-      document.getElementById('profile-status').style.color = '#ff2d7a';
+      setStatus('ic-error', 'Erreur : ' + e.message, '#ff2d7a');
     } finally {
       if (typeof btnLoading === 'function') btnLoading(submitBtn, false);
     }

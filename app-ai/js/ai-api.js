@@ -42,15 +42,33 @@ const AIApi = {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
+    // Timeout 60s (cohérent avec js/api.js pour les démarrages à froid Render)
+    const controller = (!options.signal && typeof AbortController !== 'undefined')
+      ? new AbortController()
+      : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 60000) : null;
+
     let response;
     try {
-      response = await fetch(url, { ...options, headers });
+      response = await fetch(url, {
+        ...options,
+        headers,
+        signal: options.signal || (controller ? controller.signal : undefined),
+      });
     } catch (netErr) {
       console.error(`[AIApi] Erreur réseau sur ${endpoint}:`, netErr);
-      const error = new Error('Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.');
+      const isTimeout = netErr && netErr.name === 'AbortError';
+      const error = new Error(
+        isTimeout
+          ? 'Le serveur met trop de temps à répondre. Réessayez dans un instant.'
+          : 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.'
+      );
       error.status = 0;
       error.network = true;
+      error.timeout = !!isTimeout;
       throw error;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
 
     const data = await response.json().catch(() => ({}));

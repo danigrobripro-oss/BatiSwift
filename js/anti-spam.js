@@ -31,6 +31,17 @@
     return token;
   }
 
+  function rotateToken() {
+    var now = Date.now();
+    var token = (Math.random().toString(36).substring(2, 15) +
+                 Math.random().toString(36).substring(2, 15) +
+                 now.toString(36));
+    try {
+      sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: token, expiresAt: now + TOKEN_TTL_MS }));
+    } catch(e) {}
+    return token;
+  }
+
   function getToken() {
     var stored = sessionStorage.getItem(TOKEN_KEY);
     if (!stored) return null;
@@ -143,7 +154,7 @@
         // Enregistre la soumission pour le rate limiting
         recordSubmission(result.formId);
 
-        // Ajoute le token en champ caché pour transmission au backend
+        // Ajoute ou met à jour le token en champ caché pour transmission au backend
         var existingTokenField = form.querySelector('input[name="_submit_token"]');
         if (!existingTokenField) {
           var tf = document.createElement('input');
@@ -151,7 +162,12 @@
           tf.name = '_submit_token';
           tf.value = result.token;
           form.appendChild(tf);
+        } else {
+          existingTokenField.value = result.token;
         }
+
+        // Régénère un nouveau jeton après le cycle synchrone de soumission
+        setTimeout(function() { rotateToken(); }, 0);
       });
     });
   }
@@ -166,6 +182,7 @@
   window.BatiSwiftAntiSpam = {
     check: checkAntiSpam,
     getToken: getToken,
-    ensureToken: ensureToken
+    ensureToken: ensureToken,
+    rotateToken: rotateToken
   };
 })();
