@@ -358,7 +358,8 @@
     document.addEventListener('DOMContentLoaded', async function () {
       'use strict';
 
-      await Session.requireRole('artisan');
+      const user = await Session.requireRole('artisan');
+      if (!user) return;
 
       var list = document.getElementById('purchases-list');
       var count = document.getElementById('purchase-count');

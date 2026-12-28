@@ -167,7 +167,12 @@ var Session = {
       return null;
     }
     var user = await this.verify();
-    if (!user) return null;
+    if (!user) {
+      if (!window.location.pathname.includes('connexion')) {
+        window.location.href = '/connexion.html?redirect=' + encodeURIComponent(window.location.pathname);
+      }
+      return null;
+    }
     return user;
   },
 
@@ -269,7 +274,7 @@ var Session = {
 
   /**
    * Met à jour la navigation selon le contexte et le rôle réel.
-   * Le bouton switcher est visible pour les comptes artisan et mixtes.
+   * Le bouton switcher est réservé aux comptes mixtes.
    */
   updateNav: function() {
     var user   = this.getUser();
@@ -315,10 +320,10 @@ var Session = {
       el.style.display = hasPro ? '' : 'none';
     });
 
-    // Bouton de bascule de contexte — visible pour artisan et mixte
+    // Bouton de bascule de contexte — réservé aux comptes mixtes (cf. switchContext)
     var switcher = document.getElementById('context-switcher');
     if (switcher) {
-      var canSwitch = isAuth && user && (user.role === 'mixte' || user.role === 'artisan');
+      var canSwitch = isAuth && user && user.role === 'mixte';
       switcher.style.display = canSwitch ? 'block' : 'none';
       if (canSwitch) {
         var switchText = document.getElementById('context-switcher-text');

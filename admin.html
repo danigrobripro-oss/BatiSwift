@@ -119,71 +119,114 @@
     const user = await Session.requireRole('artisan');
     if (!user) return;
 
+    function escapeHtml(val) {
+      return String(val == null ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatDate(val) {
+      if (!val) return '—';
+      const d = new Date(val);
+      return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString();
+    }
+
+    const token = Session.getToken();
+    const authHeaders = { 'Accept': 'application/json' };
+    if (token) authHeaders['Authorization'] = 'Bearer ' + token;
+
+    async function fetchAdminJson(path) {
+      const r = await fetch(`${CONFIG.API_URL}${path}`, { headers: authHeaders });
+      let data = null;
+      try { data = await r.json(); } catch {}
+      if (!r.ok) {
+        throw new Error((data && data.error) || ('Erreur serveur ' + r.status));
+      }
+      return data;
+    }
+
     // Charger les statistiques
-    fetch(`${CONFIG.API_URL}/api/admin/stats`)
-      .then(r => r.json())
+    fetchAdminJson('/api/admin/stats')
       .then(data => {
-        document.getElementById('stat-artisans').textContent = data.total_artisans || 0;
-        document.getElementById('stat-leads-total').textContent = data.total_leads || 0;
-        document.getElementById('stat-leads-dispo').textContent = data.leads_disponibles || 0;
-        document.getElementById('stat-leads-vendus').textContent = data.leads_vendus || 0;
+        document.getElementById('stat-artisans').textContent = data.total_artisans ?? 0;
+        document.getElementById('stat-leads-total').textContent = data.total_leads ?? 0;
+        document.getElementById('stat-leads-dispo').textContent = data.leads_disponibles ?? 0;
+        document.getElementById('stat-leads-vendus').textContent = data.leads_vendus ?? 0;
       })
-      .catch(() => console.error('Erreur chargement stats'));
+      .catch(err => {
+        console.error('Erreur chargement stats:', err);
+        ['stat-artisans', 'stat-leads-total', 'stat-leads-dispo', 'stat-leads-vendus'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = '—';
+        });
+        const statsEl = document.getElementById('admin-stats');
+        if (statsEl && !document.getElementById('admin-stats-error')) {
+          const p = document.createElement('p');
+          p.id = 'admin-stats-error';
+          p.className = 'text-center';
+          p.style.cssText = 'color:var(--danger,#b91c1c);margin:-1rem 0 1.5rem;';
+          p.textContent = err.message || 'Erreur lors du chargement des statistiques.';
+          statsEl.insertAdjacentElement('afterend', p);
+        }
+      });
 
     // Charger les leads
-    fetch(`${CONFIG.API_URL}/api/admin/leads`)
-      .then(r => r.json())
+    fetchAdminJson('/api/admin/leads')
       .then(data => {
-        if (!data.length) {
+        const list = Array.isArray(data) ? data : (Array.isArray(data && data.leads) ? data.leads : []);
+        if (!list.length) {
           document.getElementById('leads-table').innerHTML = '<p style="color:var(--gris);">Aucun lead pour le moment.</p>';
           return;
         }
         let html = `<table><thead><tr>
           <th>ID</th><th>Client</th><th>Ville</th><th>Travaux</th><th>Statut</th><th>Date</th>
         </tr></thead><tbody>`;
-        data.slice(0, 20).forEach(l => {
+        list.slice(0, 20).forEach(l => {
           html += `<tr>
-            <td>#${l.id}</td>
-            <td>${l.client_nom || 'Anonyme'}</td>
-            <td>${l.client_ville || '—'}</td>
-            <td>${l.type_travaux || 'autre'}</td>
-            <td><span class="badge-admin ${l.statut === 'disponible' ? 'success' : 'danger'}">${l.statut}</span></td>
-            <td>${new Date(l.date_creation).toLocaleDateString()}</td>
+            <td>#${escapeHtml(l.id)}</td>
+            <td>${escapeHtml(l.client_nom || 'Anonyme')}</td>
+            <td>${escapeHtml(l.client_ville || '—')}</td>
+            <td>${escapeHtml(l.type_travaux || 'autre')}</td>
+            <td><span class="badge-admin ${l.statut === 'disponible' ? 'success' : 'danger'}">${escapeHtml(l.statut || '—')}</span></td>
+            <td>${escapeHtml(formatDate(l.date_creation))}</td>
           </tr>`;
         });
         html += '</tbody></table>';
         document.getElementById('leads-table').innerHTML = html;
       })
-      .catch(() => {
-        document.getElementById('leads-table').innerHTML = '<p style="color:var(--gris);">Erreur chargement des leads.</p>';
+      .catch(err => {
+        document.getElementById('leads-table').innerHTML = `<p style="color:var(--danger,#b91c1c);">${escapeHtml(err.message || 'Erreur chargement des leads.')}</p>`;
       });
 
     // Charger les artisans
-    fetch(`${CONFIG.API_URL}/api/admin/artisans`)
-      .then(r => r.json())
+    fetchAdminJson('/api/admin/artisans')
       .then(data => {
-        if (!data.length) {
+        const list = Array.isArray(data) ? data : (Array.isArray(data && data.artisans) ? data.artisans : []);
+        if (!list.length) {
           document.getElementById('artisans-table').innerHTML = '<p style="color:var(--gris);">Aucun artisan pour le moment.</p>';
           return;
         }
         let html = `<table><thead><tr>
           <th>ID</th><th>Nom</th><th>Email</th><th>Ville</th><th>Spécialité</th><th>Inscription</th>
         </tr></thead><tbody>`;
-        data.slice(0, 20).forEach(a => {
+        list.slice(0, 20).forEach(a => {
           html += `<tr>
-            <td>#${a.id}</td>
-            <td>${a.nom || '—'}</td>
-            <td>${a.email || '—'}</td>
-            <td>${a.ville || '—'}</td>
-            <td>${a.specialite || '—'}</td>
-            <td>${new Date(a.date_inscription).toLocaleDateString()}</td>
+            <td>#${escapeHtml(a.id)}</td>
+            <td>${escapeHtml(a.nom || '—')}</td>
+            <td>${escapeHtml(a.email || '—')}</td>
+            <td>${escapeHtml(a.ville || '—')}</td>
+            <td>${escapeHtml(a.specialite || '—')}</td>
+            <td>${escapeHtml(formatDate(a.date_inscription))}</td>
           </tr>`;
         });
         html += '</tbody></table>';
         document.getElementById('artisans-table').innerHTML = html;
       })
-      .catch(() => {
-        document.getElementById('artisans-table').innerHTML = '<p style="color:var(--gris);">Erreur chargement des artisans.</p>';
+      .catch(err => {
+        document.getElementById('artisans-table').innerHTML = `<p style="color:var(--danger,#b91c1c);">${escapeHtml(err.message || 'Erreur chargement des artisans.')}</p>`;
       });
   });
   </script>

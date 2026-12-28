@@ -1143,6 +1143,29 @@ document.addEventListener('DOMContentLoaded', function() {
 
 
 
+  function renderAiBubble(question, answer, isError) {
+    var bubble = document.createElement('div');
+    bubble.className = 'ai-bubble';
+
+    var qEl = document.createElement('div');
+    qEl.className = 'question';
+    qEl.innerHTML = bsIcon('ic-ia-robot', 16) + ' ';
+    qEl.appendChild(document.createTextNode(question));
+
+    var aEl = document.createElement('div');
+    aEl.className = 'answer';
+    if (isError) {
+      aEl.style.color = 'var(--danger)';
+      aEl.innerHTML = bsIcon('ic-warning', 16) + ' ';
+    }
+    aEl.appendChild(document.createTextNode(answer));
+
+    bubble.appendChild(qEl);
+    bubble.appendChild(aEl);
+    aiResponse.innerHTML = '';
+    aiResponse.appendChild(bubble);
+  }
+
   function askAI(question) {
 
     if (!question.trim()) return;
@@ -1159,25 +1182,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
         var answer = data.reponse || 'Désolé, je n\'ai pas pu trouver de réponse. Veuillez reformuler ou contacter le support.';
 
-        aiResponse.innerHTML = '<div class="ai-bubble">' +
-
-          '<div class="question">'+bsIcon('ic-ia-robot',16)+' ' + question + '</div>' +
-
-          '<div class="answer">' + answer + '</div>' +
-
-          '</div>';
+        renderAiBubble(question, answer, false);
 
       })
 
-      .catch(function(err) {
+      .catch(function() {
 
-        aiResponse.innerHTML = '<div class="ai-bubble">' +
-
-          '<div class="question">'+bsIcon('ic-ia-robot',16)+' ' + question + '</div>' +
-
-          '<div class="answer" style="color:var(--danger);">'+bsIcon('ic-warning',16)+' Impossible de contacter l\'assistant IA pour le moment. Veuillez réessayer ou contacter le support.</div>' +
-
-          '</div>';
+        renderAiBubble(
+          question,
+          "Impossible de contacter l'assistant IA pour le moment. Veuillez réessayer ou contacter le support.",
+          true
+        );
 
       });
 

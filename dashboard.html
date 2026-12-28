@@ -699,14 +699,30 @@ document.addEventListener('DOMContentLoaded', async function() {
   }, 1200);
 
   /* ── Avis ── */
+  function escapeAvisHtml(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function loadAvis() {
     var container = document.getElementById('avis-container');
     var token = Session.getToken();
     if (!token || !container) return;
     fetch(CONFIG.API_URL + '/api/artisan/avis', {
-      headers: { 'Authorization': 'Bearer ' + token }
+      headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/json' }
     })
-    .then(function(r) { return r.json(); })
+    .then(function(r) {
+      return r.json().catch(function() { return {}; }).then(function(data) {
+        if (!r.ok) {
+          throw new Error((data && data.error) || ('Erreur serveur ' + r.status));
+        }
+        return data;
+      });
+    })
     .then(function(data) {
       /* KPI avis */
       var kpiAvis = document.getElementById('kpi-avis');
@@ -716,24 +732,34 @@ document.addEventListener('DOMContentLoaded', async function() {
         container.innerHTML = '<div class="empty-state"><span class="icon" aria-hidden="true"><svg class="bs-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-chat"/></svg></span><p>Aucun avis pour le moment.</p></div>';
         return;
       }
-      var html = '<p style="font-weight:600;margin-bottom:0.75rem;">⭐ Note moyenne : ' + (data.moyenne || '—') + '/5 (' + data.total + ' avis)</p>';
-      html += '<div style="display:flex;flex-direction:column;gap:0;}">';
+      var moyenneTxt = (data.moyenne !== undefined && data.moyenne !== null && data.moyenne !== '') ? data.moyenne : '—';
+      var html = '<p style="font-weight:600;margin-bottom:0.75rem;">⭐ Note moyenne : ' + escapeAvisHtml(moyenneTxt) + '/5 (' + escapeAvisHtml(data.total ?? data.avis.length) + ' avis)</p>';
+      html += '<div style="display:flex;flex-direction:column;gap:0;">';
       data.avis.forEach(function(a) {
-        var stars = '⭐'.repeat(a.note) + '☆'.repeat(5 - a.note);
+        var note = Math.max(0, Math.min(5, Math.round(Number(a.note) || 0)));
+        var stars = '⭐'.repeat(note) + '☆'.repeat(5 - note);
+        var d = a.date ? new Date(a.date) : null;
+        var dateTxt = (d && !Number.isNaN(d.getTime())) ? d.toLocaleDateString() : '—';
         html += '<div class="avis-card">';
         html += '<div style="display:flex;justify-content:space-between;align-items:center;">';
-        html += '<span class="client">' + (a.client_nom || 'Anonyme') + '</span>';
+        html += '<span class="client">' + escapeAvisHtml(a.client_nom || 'Anonyme') + '</span>';
         html += '<span class="stars">' + stars + '</span></div>';
-        if (a.commentaire) html += '<p class="comment">' + a.commentaire + '</p>';
-        html += '<small class="date">' + new Date(a.date).toLocaleDateString() + '</small>';
+        if (a.commentaire) html += '<p class="comment">' + escapeAvisHtml(a.commentaire) + '</p>';
+        html += '<small class="date">' + escapeAvisHtml(dateTxt) + '</small>';
         html += '</div>';
       });
       html += '</div>';
       container.innerHTML = html;
     })
-    .catch(function() {
+    .catch(function(err) {
       var container = document.getElementById('avis-container');
-      if (container) container.innerHTML = '<p style="color:var(--gris);">Erreur lors du chargement des avis.</p>';
+      if (container) {
+        var p = document.createElement('p');
+        p.style.color = 'var(--gris)';
+        p.textContent = (err && err.message) ? err.message : 'Erreur lors du chargement des avis.';
+        container.innerHTML = '';
+        container.appendChild(p);
+      }
     });
   }
   setTimeout(loadAvis, 600);

@@ -5,11 +5,39 @@
  */
 
 const AIAuth = {
+  isTokenExpired(token) {
+    try {
+      const parts = String(token).split('.');
+      if (parts.length !== 3) return false;
+      const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+      const payload = JSON.parse(atob(padded));
+      return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+    } catch {
+      return false;
+    }
+  },
+
   init() {
     const token = AIApi.getToken();
+    const currentPath = window.location.pathname;
     if (!token) {
-      const currentPath = window.location.pathname;
       window.location.href = `/connexion.html?redirect=${encodeURIComponent(currentPath)}`;
+      return false;
+    }
+
+    if (this.isTokenExpired(token)) {
+      localStorage.removeItem('batiswift_token');
+      localStorage.removeItem('artisan_token');
+      localStorage.removeItem('batiswift_user');
+      localStorage.removeItem('artisan_user');
+      window.location.href = `/connexion.html?redirect=${encodeURIComponent(currentPath)}&expired=1`;
+      return false;
+    }
+
+    const user = this.getUser();
+    if (user && user.role === 'client') {
+      window.location.href = '/client-dashboard.html?denied=artisan';
       return false;
     }
 

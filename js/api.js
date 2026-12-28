@@ -4,26 +4,55 @@
  * Chargé EN SECOND, après config.js.
  */
 
+function getAntiSpamToken() {
+  if (typeof window !== 'undefined' && window.BatiSwiftAntiSpam && typeof window.BatiSwiftAntiSpam.getToken === 'function') {
+    return window.BatiSwiftAntiSpam.getToken();
+  }
+  try {
+    const raw = sessionStorage.getItem('batiswift_submit_token');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.token === 'string' && parsed.expiresAt > Date.now()) {
+      return parsed.token;
+    }
+  } catch (e) {}
+  return null;
+}
+
 // ─── FETCH DE BASE ───────────────────────────────────────────
 async function apiFetch(endpoint, options = {}, _retry = true) {
   const token = localStorage.getItem(CONFIG.TOKEN_KEY);
   const method = String(options.method || 'GET').toUpperCase();
   const retrySafe = ['GET', 'HEAD', 'OPTIONS'].includes(method);
+  const isMutating = /^(POST|PUT|PATCH|DELETE)$/.test(method);
   // Jeton anti-spam généré côté client (js/anti-spam.js, sessionStorage)
-  const antiSpamToken = sessionStorage.getItem('batiswift_submit_token');
+  const antiSpamToken = isMutating ? getAntiSpamToken() : null;
   const url   = CONFIG.API_URL + endpoint;
 
   const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
   if (token) headers['Authorization'] = 'Bearer ' + token;
   if (options.headers) Object.assign(headers, options.headers);
 
+  let bodyStr = options.body;
   // Ajoute le jeton anti-spam au corps JSON des requêtes modifiant des données
-  if (options.body && /^(POST|PUT|PATCH|DELETE)$/.test(options.method || 'GET')) {
-    try {
-      const body = JSON.parse(options.body);
-      if (antiSpamToken) body._submit_token = antiSpamToken;
-      options.body = JSON.stringify(body);
-    } catch(e) {}
+  if (isMutating) {
+    if (bodyStr && typeof bodyStr === 'string') {
+      try {
+        const body = JSON.parse(bodyStr);
+        if (body && typeof body === 'object' && !Array.isArray(body) && antiSpamToken) {
+          body._submit_token = antiSpamToken;
+          bodyStr = JSON.stringify(body);
+          if (window.BatiSwiftAntiSpam && typeof window.BatiSwiftAntiSpam.rotateToken === 'function') {
+            window.BatiSwiftAntiSpam.rotateToken();
+          }
+        }
+      } catch (e) {}
+    } else if (bodyStr == null && antiSpamToken) {
+      bodyStr = JSON.stringify({ _submit_token: antiSpamToken });
+      if (window.BatiSwiftAntiSpam && typeof window.BatiSwiftAntiSpam.rotateToken === 'function') {
+        window.BatiSwiftAntiSpam.rotateToken();
+      }
+    }
   }
 
   // Timeout 60s (Render free tier peut mettre 30-60s à réveiller le service)
@@ -32,7 +61,7 @@ async function apiFetch(endpoint, options = {}, _retry = true) {
 
   let res;
   try {
-    res = await fetch(url, { ...options, headers, signal: controller.signal });
+    res = await fetch(url, { ...options, method, body: bodyStr, headers, signal: controller.signal });
   } catch (e) {
     clearTimeout(timer);
     // Si première tentative et erreur réseau → retry unique après 3s
