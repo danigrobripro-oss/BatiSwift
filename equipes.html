@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mes équipes — BâtiSwift</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    main { max-width: 860px; margin: 3rem auto; padding: 0 1rem; }
+    .team-card { margin: 1.25rem 0; padding: 1.25rem; border: 1px solid #e2e2e8; border-radius: 10px; }
+    .member-row { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: .6rem 0; border-top: 1px solid #eee; }
+    .invite-form { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1rem 0; }
+    .invite-form input { flex: 1; min-width: 220px; }
+    [role="status"] { min-height: 1.5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Mes équipes</h1>
+    <p id="page-status" role="status" aria-live="polite">Vérification de votre compte…</p>
+    <div id="team-list"></div>
+  </main>
+  <script src="/js/config.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/session.js"></script>
+  <script src="/js/teams.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var status = document.getElementById('page-status');
+      var list = document.getElementById('team-list');
+
+      function element(tag, text) {
+        var node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function showError(error) {
+        status.textContent = error && error.message
+          ? error.message
+          : 'Impossible de charger les équipes. Réessayez.';
+      }
+
+      function renderTeam(team) {
+        var card = element('section');
+        card.className = 'team-card';
+        card.appendChild(element('h2', team.name));
+        card.appendChild(element(
+          'p',
+          'Offre : ' + team.plan_code + ' · Statut : ' + team.status +
+            ' · Places : ' + team.seats.occupied_seats + '/' + team.seats.seat_limit
+        ));
+
+        if (Array.isArray(team.members)) {
+          card.appendChild(element('h3', 'Membres'));
+          team.members.forEach(function (member) {
+            var row = element('div');
+            row.className = 'member-row';
+            var label = element(
+              'span',
+              (member.name || member.email) + ' · ' + member.role
+            );
+            row.appendChild(label);
+            if (member.role !== 'owner') {
+              var remove = element('button', 'Retirer');
+              remove.type = 'button';
+              remove.addEventListener('click', async function () {
+                remove.disabled = true;
+                try {
+                  await BatiSwiftTeams.removeMember(team.id, member.id);
+                  await loadTeams();
+                } catch (error) {
+                  showError(error);
+                  remove.disabled = false;
+                }
+              });
+              row.appendChild(remove);
+            }
+            card.appendChild(row);
+          });
+
+          var form = element('form');
+          form.className = 'invite-form';
+          var email = element('input');
+          email.type = 'email';
+          email.required = true;
+          email.maxLength = 255;
+          email.placeholder = 'Adresse e-mail du collaborateur';
+          email.setAttribute('aria-label', 'Adresse e-mail du collaborateur');
+          var invite = element('button', 'Inviter');
+          invite.type = 'submit';
+          invite.disabled = !team.seats.can_invite || team.status !== 'active';
+          form.appendChild(email);
+          form.appendChild(invite);
+          form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            invite.disabled = true;
+            try {
+              await BatiSwiftTeams.inviteMember(team.id, email.value, 'member');
+              email.value = '';
+              await loadTeams();
+              status.textContent = 'Invitation envoyée si l’adresse e-mail est valide.';
+            } catch (error) {
+              showError(error);
+              invite.disabled = !team.seats.can_invite;
+            }
+          });
+          card.appendChild(form);
+
+          (team.pending_invitations || []).forEach(function (invitation) {
+            card.appendChild(element(
+              'p',
+              'Invitation en attente : ' + invitation.email + ' (expire le ' +
+                new Date(invitation.expires_at).toLocaleDateString('fr-FR') + ')'
+            ));
+          });
+        } else {
+          var leave = element('button', 'Quitter cette équipe');
+          leave.type = 'button';
+          leave.disabled = team.role === 'owner';
+          leave.addEventListener('click', async function () {
+            leave.disabled = true;
+            try {
+              await BatiSwiftTeams.leaveTeam(team.id);
+              await loadTeams();
+            } catch (error) {
+              showError(error);
+              leave.disabled = team.role === 'owner';
+            }
+          });
+          card.appendChild(leave);
+        }
+        return card;
+      }
+
+      async function loadTeams() {
+        status.textContent = 'Chargement des équipes…';
+        list.replaceChildren();
+        try {
+          var result = await BatiSwiftTeams.getMyTeams();
+          (result.teams || []).forEach(function (team) {
+            list.appendChild(renderTeam(team));
+          });
+          status.textContent = result.teams && result.teams.length
+            ? ''
+            : 'Aucune équipe active n’est associée à votre compte.';
+        } catch (error) {
+          showError(error);
+        }
+      }
+
+      Session.verify().then(function (user) {
+        if (!user) {
+          var redirect = '/equipes.html';
+          window.location.href = '/connexion.html?redirect=' + encodeURIComponent(redirect);
+          return;
+        }
+        loadTeams();
+      });
+    })();
+  </script>
+</body>
+</html>

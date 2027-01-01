@@ -267,6 +267,20 @@
 
         <!-- NOUVEAU : IMMATRICULATION INTERNATIONALE -->
         <div class="section-divider">Immatriculation d'entreprise</div>
+        <div class="form-group" style="margin-bottom:0.75rem;">
+          <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.86rem;cursor:pointer;">
+            <input id="workspace_only" type="checkbox" style="margin-top:0.2rem;">
+            <span>Créer d’abord mon compte personnel / espace de travail sans entreprise enregistrée (salarié ou entreprise à déclarer plus tard).</span>
+          </label>
+        </div>
+        <div id="company-search-box" class="form-group" style="margin-bottom:0.9rem;">
+          <label class="form-label" for="company_search_query">Rechercher une entreprise (optionnel)</label>
+          <div style="display:flex;gap:0.5rem;">
+            <input id="company_search_query" type="text" class="form-control" placeholder="Nom de l'entreprise ou identifiant officiel">
+            <button id="btn-company-search" type="button" class="btn btn-secondary">Rechercher</button>
+          </div>
+          <div id="company-search-results" aria-live="polite"></div>
+        </div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="country">Pays <span class="req">*</span></label>
@@ -296,8 +310,16 @@
             <label class="form-label" for="registration_type">Type de numéro <span class="req">*</span></label>
             <select id="registration_type" class="form-control" required>
               <option value="">— Sélectionnez —</option>
+              <option value="SIREN">SIREN (France)</option>
               <option value="SIRET">SIRET (France)</option>
               <option value="TVA">Numéro de TVA intracommunautaire (UE)</option>
+              <option value="ORGNR">Organisationsnummer (Norvège)</option>
+              <option value="YTUNNUS">Y-tunnus (Finlande)</option>
+              <option value="CRN">Company Number (Royaume-Uni)</option>
+              <option value="LEI">LEI (identifiant international)</option>
+              <option value="UID">UID (Suisse)</option>
+              <option value="KVK">KVK (Pays-Bas)</option>
+              <option value="KBO">KBO/BCE (Belgique)</option>
               <option value="FISCAL">Numéro d'immatriculation / Fiscal (Hors UE)</option>
               <option value="AUTRE">Autre numéro d'identification</option>
             </select>
@@ -348,6 +370,7 @@
 <!-- Scripts -->
 <script src="/js/config.js"></script>
 <script src="/js/api.js"></script>
+  <script src="/js/company-search.js" defer></script>
 <script src="/js/auth0.js"></script>
 <script src="/js/session.js"></script>
 <script src="/js/main.js"></script>
@@ -366,6 +389,7 @@ document.addEventListener('DOMContentLoaded', async function() {
   var roleClient  = document.getElementById('role-client');
   var artisanSection = document.getElementById('artisan-section');
   var clientSection  = document.getElementById('client-section');
+  var selectedCompany = null;
 
   function setRole(role) {
     if (role === 'artisan') {
@@ -436,8 +460,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     if (pw.length < 12) { if (typeof showAlert === 'function') showAlert(alertId, 'Le mot de passe doit contenir au moins 12 caractères.', 'danger'); return; }
     if (pw !== pw2)     { if (typeof showAlert === 'function') showAlert(alertId, 'Les mots de passe ne correspondent pas.', 'danger'); return; }
 
-    // Validations artisan
-    if (role === 'artisan') {
+    // Validations artisan (l'utilisateur peut creer son espace personnel sans entreprise)
+    var workspaceOnlyEl = document.getElementById('workspace_only');
+    var workspaceOnly = !!(workspaceOnlyEl && workspaceOnlyEl.checked);
+    if (role === 'artisan' && !workspaceOnly) {
       var country = document.getElementById('country').value;
       var regType = document.getElementById('registration_type').value;
       var regNum  = document.getElementById('registration_number').value.trim();
@@ -483,9 +509,13 @@ document.addEventListener('DOMContentLoaded', async function() {
     if (role === 'artisan') {
       payload.rayon      = document.getElementById('rayon').value;
       payload.specialite = specs.join(', ');
-      payload.country    = document.getElementById('country').value;
-      payload.registration_type = document.getElementById('registration_type').value;
-      payload.registration_number = document.getElementById('registration_number').value.trim();
+      payload.workspace_only = workspaceOnly;
+      payload.account_mode = workspaceOnly ? 'personal' : 'company';
+      if (!workspaceOnly) {
+        payload.country    = document.getElementById('country').value;
+        payload.registration_type = document.getElementById('registration_type').value;
+        payload.registration_number = document.getElementById('registration_number').value.trim();
+      }
     }
 
     var btn = document.getElementById('btn-register');
@@ -497,8 +527,20 @@ document.addEventListener('DOMContentLoaded', async function() {
       if (typeof Session !== 'undefined' && Session.save) {
         Session.save(data.token, data.artisan);
       }
+      var companyLinkWarning = '';
+      if (role === 'artisan' && !workspaceOnly && selectedCompany) {
+        try {
+          await API.post('/api/companies/register-or-claim', selectedCompany);
+        } catch (linkError) {
+          companyLinkWarning = ' Votre compte est créé, mais le rattachement de l’entreprise reste à finaliser : ' +
+            (linkError.message || 'réessayez depuis votre espace.');
+        }
+      }
       if (typeof toast === 'function') {
-        toast('Compte créé ! Bienvenue <svg class="bs-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-sparkles"/></svg>', 'success');
+        toast(
+          companyLinkWarning || 'Compte créé ! Bienvenue.',
+          companyLinkWarning ? 'warning' : 'success'
+        );
       }
       if (window.BatiSwiftLoader) window.BatiSwiftLoader.show({ delay: 0, min: 300, timeout: 30000 });
       var target = (role === 'client') ? '/client-dashboard.html' : '/dashboard.html';
@@ -510,6 +552,65 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
   });
 
+  var _wsToggle = document.getElementById('workspace_only');
+  if (_wsToggle) {
+    _wsToggle.addEventListener('change', function() {
+      var off = !!_wsToggle.checked;
+      ['country', 'registration_type', 'registration_number'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.required = !off;
+      });
+    });
+  }
+  ['country', 'registration_type', 'registration_number'].forEach(function(id) {
+    var field = document.getElementById(id);
+    if (field) {
+      field.addEventListener('input', function() { selectedCompany = null; });
+      field.addEventListener('change', function() { selectedCompany = null; });
+    }
+  });
+  var _searchBtn = document.getElementById('btn-company-search');
+  if (_searchBtn) {
+    _searchBtn.addEventListener('click', async function() {
+      var qEl = document.getElementById('company_search_query');
+      var resEl = document.getElementById('company-search-results');
+      if (!window.BatiSwiftCompanySearch || !resEl) return;
+      try {
+        var term = qEl ? qEl.value.trim() : '';
+        var idType = document.getElementById('registration_type').value;
+        var searchQuery = {
+          country_code: document.getElementById('country').value || undefined,
+        };
+        if (idType && term) {
+          searchQuery.official_id = term;
+          if (idType !== 'AUTRE' && idType !== 'FISCAL') {
+            searchQuery.id_type = idType === 'TVA' ? 'VAT' : idType;
+          }
+        } else {
+          searchQuery.name = term;
+        }
+        var data = await window.BatiSwiftCompanySearch.search(searchQuery);
+        window.BatiSwiftCompanySearch.renderResults(resEl, data, function(company) {
+          selectedCompany = company;
+          if (company.country_code) document.getElementById('country').value = company.country_code;
+          var identifier = company.identifiers && company.identifiers[0];
+          var registrationNumber = company.registration_number || (identifier && identifier.value);
+          if (registrationNumber) document.getElementById('registration_number').value = registrationNumber;
+          if (company.identifiers && company.identifiers[0] && company.identifiers[0].id_type) {
+            var idType = company.identifiers[0].id_type;
+            var sel = document.getElementById('registration_type');
+            if (sel && idType === 'VAT') sel.value = 'TVA';
+            else if (sel && Array.from(sel.options).some(function(option) { return option.value === idType; })) {
+              sel.value = idType;
+            } else if (sel) sel.value = 'AUTRE';
+          }
+          if (_wsToggle) _wsToggle.checked = false;
+        });
+      } catch (err) {
+        resEl.textContent = (err && err.message) || 'Recherche indisponible. Poursuivez manuellement.';
+      }
+    });
+  }
 });
 </script>
   <script src="/js/batiswift-animations.js" defer></script>
