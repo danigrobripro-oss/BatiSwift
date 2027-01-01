@@ -957,7 +957,7 @@
 
     <p>
       Les offres ci-dessous sont chargées depuis le catalogue central. Les montants TTC sont affichés
-      à titre indicatif ; le montant facturé et la TVA sont confirmés par le service central lors du checkout.
+      à titre indicatif ; leur cohérence avec les prix Stripe et la TVA reste à confirmer avant toute souscription.
     </p>
 
     <p id="ecosystem-plan-status" class="pro-integrated-offer-status" role="status" aria-live="polite">
@@ -1426,6 +1426,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var checkoutInProgress = false;
   var checkoutButton = null;
   var hasActiveSubscription = false;
+  var checkoutClosedPendingAmountVerification = true;
 
   function isCommercialPlan(plan) {
     return Boolean(
@@ -1448,6 +1449,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   function isPlanSelectable(plan) {
+    if (checkoutClosedPendingAmountVerification) return false;
     if (!isCommercialPlan(plan) || hasActiveSubscription || checkoutInProgress) return false;
     if (!checkoutStatus) return true;
     return checkoutStatus.checkout_available === true && isCommercialPlan(getStatusPlan(plan.code));
@@ -1459,6 +1461,10 @@ document.addEventListener('DOMContentLoaded', function() {
       var label = isCommercialPlan(item.plan) ? 'Choisir cette offre' : 'Offre indisponible';
       if (hasActiveSubscription) {
         label = 'Abonnement déjà actif';
+      } else if (!isCommercialPlan(item.plan)) {
+        label = 'Offre indisponible';
+      } else if (checkoutClosedPendingAmountVerification) {
+        label = 'Paiement fermé';
       } else if (checkoutStatus && checkoutStatus.checkout_available !== true) {
         label = 'Offre indisponible';
       } else if (checkoutStatus && !isCommercialPlan(getStatusPlan(item.plan.code))) {
@@ -1530,6 +1536,10 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   async function selectCommercialPlan(plan, button) {
+    if (checkoutClosedPendingAmountVerification) {
+      toast('Le paiement est temporairement fermé : la cohérence TTC/Stripe doit être confirmée.', 'warning');
+      return;
+    }
     if (!isPlanSelectable(plan)) return;
     checkoutInProgress = true;
     checkoutButton = button;
@@ -1593,9 +1603,13 @@ document.addEventListener('DOMContentLoaded', function() {
     card.appendChild(makePlanDetails(plan));
     var availability = document.createElement('p');
     availability.className = 'plan-availability';
-    availability.textContent = isCommercialPlan(plan)
-      ? 'Souscription disponible'
-      : 'Indisponible jusqu’à confirmation du tarif';
+    if (!isCommercialPlan(plan)) {
+      availability.textContent = 'Indisponible jusqu’à confirmation du tarif';
+    } else if (checkoutClosedPendingAmountVerification) {
+      availability.textContent = 'Paiement fermé : vérification TTC/Stripe requise';
+    } else {
+      availability.textContent = 'Souscription disponible';
+    }
     card.appendChild(availability);
     var button = document.createElement('button');
     button.className = 'btn btn-primary btn-block';
@@ -1649,14 +1663,10 @@ document.addEventListener('DOMContentLoaded', function() {
       var plansByCode = {};
       response.plans.forEach(function(plan) { plansByCode[plan.code] = plan; });
       renderCommercialPlans(plansByCode);
-      var plans = commercialPlanCodes.map(function(code) { return plansByCode[code]; })
-        .filter(function(plan) { return isCommercialPlan(plan); });
-      planStatus.textContent = plans.length
-        ? 'Les offres disponibles sont configurées par le service central.'
-        : 'Aucune souscription n’est ouverte : les tarifs TTC restent affichés, mais aucun paiement ne peut être lancé.';
+      planStatus.textContent = 'Catalogue chargé. Paiements fermés : la cohérence TTC/Stripe doit être confirmée.';
     } catch (error) {
       renderCommercialPlans({});
-      planStatus.textContent = 'Catalogue indisponible. Les tarifs sont affichés, mais aucune souscription ne peut être lancée.';
+      planStatus.textContent = 'Catalogue indisponible. Paiements fermés : la configuration Stripe et les montants TTC doivent être confirmés.';
     }
   }
 
