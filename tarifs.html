@@ -211,6 +211,80 @@
 
     }
 
+    .ecosystem-plan-selectors {
+
+      display: flex;
+
+      flex-wrap: wrap;
+
+      gap: 1rem;
+
+      margin-top: 1.5rem;
+
+    }
+
+    .ecosystem-plan-selector {
+
+      display: flex;
+
+      align-items: center;
+
+      flex-wrap: wrap;
+
+      gap: 0.75rem;
+
+      font-weight: 600;
+
+    }
+
+    .plan-audience-options {
+
+      display: inline-flex;
+
+      overflow: hidden;
+
+      border: 1px solid var(--color-grey-light);
+
+      border-radius: var(--radius);
+
+    }
+
+    .plan-audience-button {
+
+      border: 0;
+
+      padding: 0.55rem 0.9rem;
+
+      background: #fff;
+
+      color: var(--text-primary);
+
+      cursor: pointer;
+
+    }
+
+    .plan-audience-button.is-active {
+
+      background: var(--color-purple-primary);
+
+      color: #fff;
+
+    }
+
+    .plan-audience-button:focus-visible {
+
+      outline: 2px solid var(--color-purple-primary);
+
+      outline-offset: 2px;
+
+    }
+
+    .ecosystem-plan-card[hidden] {
+
+      display: none;
+
+    }
+
     .pricing-column {
 
       background: var(--blanc);
@@ -882,13 +956,45 @@
     <h2 id="ecosystem-plans-title">Offres BâtiSwift et Laz</h2>
 
     <p>
-      Les offres ci-dessous sont chargées depuis le catalogue central. Une souscription n'est possible
-      que lorsqu'un tarif mensuel est confirmé et activé côté serveur.
+      Les offres ci-dessous sont chargées depuis le catalogue central. Les montants TTC sont affichés
+      à titre indicatif ; leur cohérence avec les prix Stripe et la TVA reste à confirmer avant toute souscription.
     </p>
 
     <p id="ecosystem-plan-status" class="pro-integrated-offer-status" role="status" aria-live="polite">
       Chargement du catalogue central...
     </p>
+
+    <div class="ecosystem-plan-selectors" role="group" aria-label="Formats des offres">
+
+      <div class="ecosystem-plan-selector">
+
+        <span id="pro-plan-format-label">BâtiSwift Pro</span>
+
+        <div class="plan-audience-options" role="group" aria-labelledby="pro-plan-format-label">
+
+          <button type="button" class="plan-audience-button is-active" data-product="pro" data-audience="solo" aria-pressed="true">Solo</button>
+
+          <button type="button" class="plan-audience-button" data-product="pro" data-audience="equipe" aria-pressed="false">Équipe</button>
+
+        </div>
+
+      </div>
+
+      <div class="ecosystem-plan-selector">
+
+        <span id="laz-plan-format-label">BâtiSwift Laz</span>
+
+        <div class="plan-audience-options" role="group" aria-labelledby="laz-plan-format-label">
+
+          <button type="button" class="plan-audience-button is-active" data-product="laz" data-audience="solo" aria-pressed="true">Solo</button>
+
+          <button type="button" class="plan-audience-button" data-product="laz" data-audience="equipe" aria-pressed="false">Équipe</button>
+
+        </div>
+
+      </div>
+
+    </div>
 
     <div id="ecosystem-plan-grid" class="ecosystem-plan-grid"></div>
 
@@ -1008,7 +1114,7 @@
 
       <p class="plan-desc" style="margin-bottom:1rem;">
 
-        <strong>Achat de lead unitaire : 10 €</strong> par lead (paiement sécurisé Stripe).
+        <strong>Achat de lead unitaire : 12 € TTC</strong> par lead (paiement sécurisé Stripe).
 
       </p>
 
@@ -1284,86 +1390,271 @@ document.addEventListener('DOMContentLoaded', function() {
   var planGrid = document.getElementById('ecosystem-plan-grid');
   var planStatus = document.getElementById('ecosystem-plan-status');
   var commercialPlanCodes = ['pro_independant', 'pro_equipe', 'laz_solo', 'laz_equipe'];
+  var planPresentation = {
+    pro_independant: {
+      name: 'BâtiSwift Pro Solo',
+      description: 'BâtiSwift Pro Solo avec BâtiSwift Laz Solo inclus.',
+      displayPrice: '23,99 € TTC',
+      product: 'pro',
+      audience: 'solo'
+    },
+    pro_equipe: {
+      name: 'BâtiSwift Pro Équipe',
+      description: 'BâtiSwift Pro Équipe avec BâtiSwift Laz Équipe inclus.',
+      displayPrice: '59,99 € TTC',
+      product: 'pro',
+      audience: 'equipe'
+    },
+    laz_solo: {
+      name: 'BâtiSwift Laz Solo',
+      description: 'BâtiSwift Laz Solo sans BâtiSwift Pro.',
+      displayPrice: '11,99 € TTC',
+      product: 'laz',
+      audience: 'solo'
+    },
+    laz_equipe: {
+      name: 'BâtiSwift Laz Équipe',
+      description: 'BâtiSwift Laz Équipe sans BâtiSwift Pro.',
+      displayPrice: '47,99 € TTC',
+      product: 'laz',
+      audience: 'equipe'
+    }
+  };
+  var selectedAudience = { pro: 'solo', laz: 'solo' };
+  var planButtons = [];
+  var checkoutStatus = null;
+  var checkoutInProgress = false;
+  var checkoutButton = null;
+  var hasActiveSubscription = false;
+  var checkoutClosedPendingAmountVerification = true;
+
+  function isCommercialPlan(plan) {
+    return Boolean(
+      plan &&
+      planPresentation[plan.code] &&
+      plan.active_for_sale === true &&
+      Number.isInteger(plan.price_cents) &&
+      plan.price_cents > 0 &&
+      plan.interval === 'month' &&
+      String(plan.currency || '').toLowerCase() === 'eur'
+    );
+  }
+
+  function getStatusPlan(code) {
+    if (!checkoutStatus || !Array.isArray(checkoutStatus.plans)) return null;
+    for (var i = 0; i < checkoutStatus.plans.length; i += 1) {
+      if (checkoutStatus.plans[i].code === code) return checkoutStatus.plans[i];
+    }
+    return null;
+  }
+
+  function isPlanSelectable(plan) {
+    if (checkoutClosedPendingAmountVerification) return false;
+    if (!isCommercialPlan(plan) || hasActiveSubscription || checkoutInProgress) return false;
+    if (!checkoutStatus) return true;
+    return checkoutStatus.checkout_available === true && isCommercialPlan(getStatusPlan(plan.code));
+  }
+
+  function updatePlanButtons() {
+    planButtons.forEach(function(item) {
+      var selectable = isPlanSelectable(item.plan);
+      var label = isCommercialPlan(item.plan) ? 'Choisir cette offre' : 'Offre indisponible';
+      if (hasActiveSubscription) {
+        label = 'Abonnement déjà actif';
+      } else if (!isCommercialPlan(item.plan)) {
+        label = 'Offre indisponible';
+      } else if (checkoutClosedPendingAmountVerification) {
+        label = 'Paiement fermé';
+      } else if (checkoutStatus && checkoutStatus.checkout_available !== true) {
+        label = 'Offre indisponible';
+      } else if (checkoutStatus && !isCommercialPlan(getStatusPlan(item.plan.code))) {
+        label = 'Offre indisponible';
+      }
+      if (checkoutInProgress && checkoutButton === item.button) {
+        label = 'Vérification…';
+      }
+      item.button.disabled = !selectable;
+      item.button.textContent = label;
+    });
+  }
+
+  function updateVisiblePlans() {
+    if (!planGrid) return;
+    Array.prototype.forEach.call(planGrid.querySelectorAll('.ecosystem-plan-card'), function(card) {
+      var presentation = planPresentation[card.dataset.planCode];
+      card.hidden = !presentation || selectedAudience[presentation.product] !== presentation.audience;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.plan-audience-button'), function(button) {
+      var active = selectedAudience[button.dataset.product] === button.dataset.audience;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function appendPlanFeature(list, text, included) {
+    var item = document.createElement('li');
+    var icon = document.createElement('span');
+    icon.className = 'feature-icon ' + (included ? 'check' : 'cross');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = included ? '✓' : '—';
+    item.appendChild(icon);
+    item.appendChild(document.createTextNode(text));
+    list.appendChild(item);
+  }
+
+  function makePlanDetails(plan) {
+    var presentation = planPresentation[plan.code];
+    var details = document.createElement('details');
+    details.className = 'plan-features-details';
+    var summary = document.createElement('summary');
+    summary.className = 'plan-features-summary';
+    var summaryText = document.createElement('span');
+    summaryText.textContent = 'Voir les détails de l’offre';
+    var chevron = document.createElement('span');
+    chevron.className = 'plan-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.textContent = '▼';
+    summary.appendChild(summaryText);
+    summary.appendChild(chevron);
+    var list = document.createElement('ul');
+    list.className = 'feature-list';
+    var proIncluded = typeof plan.includes_pro === 'boolean'
+      ? plan.includes_pro
+      : plan.code.indexOf('pro_') === 0;
+    var lazIncluded = typeof plan.includes_laz === 'boolean' ? plan.includes_laz : true;
+    appendPlanFeature(list, proIncluded ? 'BâtiSwift Pro inclus' : 'BâtiSwift Pro non inclus', proIncluded);
+    if (lazIncluded) {
+      var lazAudience = plan.code === 'pro_equipe' || plan.code === 'laz_equipe' ? 'Équipe' : 'Solo';
+      appendPlanFeature(list, 'BâtiSwift Laz ' + lazAudience + ' inclus', true);
+    } else {
+      appendPlanFeature(list, 'BâtiSwift Laz non inclus', false);
+    }
+    appendPlanFeature(list, 'Montant TTC affiché : ' + presentation.displayPrice, true);
+    details.appendChild(summary);
+    details.appendChild(list);
+    return details;
+  }
+
+  async function selectCommercialPlan(plan, button) {
+    if (checkoutClosedPendingAmountVerification) {
+      toast('Le paiement est temporairement fermé : la cohérence TTC/Stripe doit être confirmée.', 'warning');
+      return;
+    }
+    if (!isPlanSelectable(plan)) return;
+    checkoutInProgress = true;
+    checkoutButton = button;
+    updatePlanButtons();
+    try {
+      var user = await Session.verify();
+      if (!user) {
+        window.location.href = '/connexion.html?redirect=' + encodeURIComponent('/tarifs.html');
+        return;
+      }
+      var status = await API.get('/api/billing/v1/status');
+      if (!status || typeof status !== 'object') {
+        throw new Error('Le statut de facturation est indisponible.');
+      }
+      checkoutStatus = status;
+      if (status.pro_active || status.laz_active) {
+        hasActiveSubscription = true;
+        toast('Un abonnement BâtiSwift est déjà actif. Aucun nouveau paiement n’a été lancé.', 'warning');
+        return;
+      }
+      if (status.checkout_available !== true || !isCommercialPlan(getStatusPlan(plan.code))) {
+        toast('Cette offre n’est pas commercialisable ou sa configuration n’est pas validée. Aucun paiement n’a été lancé.', 'warning');
+        return;
+      }
+      var data = await API.post('/api/billing/v1/checkout', { plan: plan.code });
+      if (!data || !data.checkout_url) {
+        throw new Error('Le serveur n’a pas retourné d’URL de souscription.');
+      }
+      if (window.BatiSwiftLoader) window.BatiSwiftLoader.show({ delay: 0, min: 300, timeout: 30000 });
+      window.location.href = data.checkout_url;
+    } catch (error) {
+      toast('Erreur : ' + error.message, 'danger');
+    } finally {
+      checkoutInProgress = false;
+      checkoutButton = null;
+      updatePlanButtons();
+    }
+  }
 
   function makeCommercialPlanCard(plan) {
+    var presentation = planPresentation[plan.code];
     var card = document.createElement('article');
     card.className = 'ecosystem-plan-card';
-
+    card.dataset.planCode = plan.code;
     var title = document.createElement('h3');
-    title.textContent = plan.name;
+    title.textContent = presentation.name;
     card.appendChild(title);
-
     var description = document.createElement('p');
-    description.textContent = plan.description || '';
+    description.textContent = plan.description || presentation.description;
     card.appendChild(description);
-
     if (Number.isInteger(plan.max_users) && plan.max_users > 0) {
       var capacity = document.createElement('p');
       capacity.textContent = 'Jusqu’à ' + plan.max_users + ' utilisateur' +
         (plan.max_users > 1 ? 's' : '') + ' (propriétaire compris).';
       card.appendChild(capacity);
     }
-
-    if (plan.active_for_sale && Number.isInteger(plan.price_cents)) {
-      var price = document.createElement('p');
-      price.className = 'plan-price';
-      price.textContent = new Intl.NumberFormat('fr-FR', {
-        style: 'currency',
-        currency: String(plan.currency || 'EUR').toUpperCase()
-      }).format(plan.price_cents / 100) + ' / mois';
-      card.appendChild(price);
-    }
-
+    var price = document.createElement('p');
+    price.className = 'plan-price';
+    price.textContent = presentation.displayPrice + ' / mois';
+    card.appendChild(price);
+    card.appendChild(makePlanDetails(plan));
     var availability = document.createElement('p');
     availability.className = 'plan-availability';
-    availability.textContent = plan.active_for_sale
-      ? 'Souscription disponible'
-      : 'Indisponible jusqu’à confirmation du tarif';
+    if (!isCommercialPlan(plan)) {
+      availability.textContent = 'Indisponible jusqu’à confirmation du tarif';
+    } else if (checkoutClosedPendingAmountVerification) {
+      availability.textContent = 'Paiement fermé : vérification TTC/Stripe requise';
+    } else {
+      availability.textContent = 'Souscription disponible';
+    }
     card.appendChild(availability);
-
     var button = document.createElement('button');
     button.className = 'btn btn-primary btn-block';
     button.type = 'button';
-    button.disabled = !plan.active_for_sale;
-    button.textContent = plan.active_for_sale ? 'Choisir cette offre' : 'Offre indisponible';
-    if (plan.active_for_sale) {
-      button.addEventListener('click', async function() {
-        var user = await Session.verify();
-        if (!user) {
-          window.location.href = '/connexion.html?redirect=' + encodeURIComponent('/tarifs.html');
-          return;
-        }
-
-        button.disabled = true;
-        button.textContent = 'Vérification de votre abonnement…';
-        try {
-          var status = await API.get('/api/billing/v1/status');
-          if (status.pro_active || status.laz_active) {
-            toast('Un abonnement BâtiSwift est déjà actif. Aucun nouveau paiement n’a été lancé.', 'warning');
-            return;
-          }
-          var data = await API.post('/api/billing/v1/checkout', { plan: plan.code });
-          if (!data || !data.checkout_url) {
-            throw new Error('Le serveur n’a pas retourné d’URL de souscription.');
-          }
-          if (window.BatiSwiftLoader) window.BatiSwiftLoader.show({ delay: 0, min: 300, timeout: 30000 });
-          window.location.href = data.checkout_url;
-        } catch (error) {
-          toast('Erreur : ' + error.message, 'danger');
-        } finally {
-          button.disabled = !plan.active_for_sale;
-          button.textContent = plan.active_for_sale ? 'Choisir cette offre' : 'Offre indisponible';
-        }
-      });
-    }
+    button.disabled = true;
+    button.textContent = 'Offre indisponible';
+    button.addEventListener('click', function() {
+      selectCommercialPlan(plan, button);
+    });
     card.appendChild(button);
+    planButtons.push({ button: button, plan: plan });
     return card;
+  }
+
+  function fallbackPlan(code) {
+    return {
+      code: code,
+      name: planPresentation[code].name,
+      description: planPresentation[code].description,
+      price_cents: null,
+      currency: 'eur',
+      interval: 'month',
+      max_users: null,
+      includes_laz: true,
+      includes_pro: code.indexOf('pro_') === 0,
+      active_for_sale: false
+    };
+  }
+
+  function renderCommercialPlans(plansByCode) {
+    if (!planGrid) return;
+    planButtons = [];
+    checkoutStatus = null;
+    planGrid.replaceChildren();
+    commercialPlanCodes.forEach(function(code) {
+      var plan = plansByCode[code] || fallbackPlan(code);
+      planGrid.appendChild(makeCommercialPlanCard(plan));
+    });
+    updateVisiblePlans();
+    updatePlanButtons();
   }
 
   async function refreshCommercialPlans() {
     if (!planGrid || !planStatus) return;
     planStatus.textContent = 'Chargement du catalogue central…';
-    planGrid.replaceChildren();
     try {
       var response = await API.get('/api/public/v1/plans');
       if (!response || !Array.isArray(response.plans)) {
@@ -1371,16 +1662,20 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       var plansByCode = {};
       response.plans.forEach(function(plan) { plansByCode[plan.code] = plan; });
-      var plans = commercialPlanCodes.map(function(code) { return plansByCode[code]; })
-        .filter(function(plan) { return Boolean(plan); });
-      plans.forEach(function(plan) { planGrid.appendChild(makeCommercialPlanCard(plan)); });
-      planStatus.textContent = plans.some(function(plan) { return plan.active_for_sale; })
-        ? 'Les offres disponibles sont configurées par le service central.'
-        : 'Aucune souscription n’est ouverte : tarifs et Price IDs à confirmer.';
+      renderCommercialPlans(plansByCode);
+      planStatus.textContent = 'Catalogue chargé. Paiements fermés : la cohérence TTC/Stripe doit être confirmée.';
     } catch (error) {
-      planStatus.textContent = 'Catalogue indisponible. Aucune souscription ne peut être lancée.';
+      renderCommercialPlans({});
+      planStatus.textContent = 'Catalogue indisponible. Paiements fermés : la configuration Stripe et les montants TTC doivent être confirmés.';
     }
   }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.plan-audience-button'), function(button) {
+    button.addEventListener('click', function() {
+      selectedAudience[button.dataset.product] = button.dataset.audience;
+      updateVisiblePlans();
+    });
+  });
 
   refreshCommercialPlans();
 
